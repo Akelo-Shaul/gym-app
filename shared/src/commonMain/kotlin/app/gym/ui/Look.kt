@@ -60,6 +60,8 @@ import app.gym.model.Exercise
 import app.gym.resources.Res
 import app.gym.resources.barlow_condensed_bold
 import app.gym.resources.barlow_condensed_semibold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
@@ -202,9 +204,13 @@ private object Pictures {
 
     operator fun get(id: String) = kept[id]
 
-    suspend fun load(id: String): ImageBitmap = kept[id] ?: Res.readBytes("files/thumbs/$id.webp").decodeToImageBitmap().also {
+    /** Reads beside the main thread, so that a long list scrolls smoothly. */
+    suspend fun load(id: String): ImageBitmap {
+        kept[id]?.let { return it }
+        val picture = withContext(Dispatchers.Default) { Res.readBytes("files/thumbs/$id.webp").decodeToImageBitmap() }
         if (kept.size >= MOST) kept.remove(kept.keys.first())
-        kept[id] = it
+        kept[id] = picture
+        return picture
     }
 }
 

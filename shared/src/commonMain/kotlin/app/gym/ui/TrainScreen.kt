@@ -82,7 +82,7 @@ fun TrainScreen() {
         if (done != null) nav.open(Screen.SessionDetail(done.id, justDone = true))
     }
     val left = session.sets.count { !it.done }
-    if (asking) SureDialog("Finish now?", if (left == 1) "1 set is not ticked, so it won't be saved." else "$left sets are not ticked, so they won't be saved.", "Finish", { asking = false }, finish)
+    if (asking) SureDialog("Finish now?", if (left == 1) "1 set is not ticked, so it won't be saved." else "$left sets are not ticked, so they won't be saved.", "Finish", { asking = false }, Ink, finish)
     if (stopping) SureDialog("Throw this workout away?", "Every set you logged in it will be deleted.", "Throw away", { stopping = false }) {
         model.deleteSession(session)
         nav.home()

@@ -169,6 +169,8 @@ class RulesTest {
             clock.time += 1.hours
             model.finish(model.running!!)
         }
+        // Two weeks can look the same, but they are still counted.
+        assertEquals(2, model.nextWorkout(programme).weekIndex)
         val third = model.nextWorkout(programme)
         assertEquals("Medium reps", third.week!!.name)
         model.start(third)

@@ -33,7 +33,9 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 /** One workout that can be started: a day of a plan with the user's changes, or one the user built. */
-data class Workout(val key: String, val name: String, val items: List<Item>, val plan: Plan? = null, val week: Week? = null) {
+data class Workout(val key: String, val name: String, val items: List<Item>, val plan: Plan? = null, val weekIndex: Int = 0) {
+    /** Null if the plan is the same every week. */
+    val week: Week? get() = plan?.weeks?.getOrNull(weekIndex)
     val premium get() = plan == null || plan.premium
 }
 
@@ -103,7 +105,7 @@ class AppModel(
         return workout(plan, key.substringAfter('/').toInt())
     }
 
-    private fun week(plan: Plan) = plan.weeks.getOrNull(plan.week(finished.count { it.workout.startsWith("${plan.id}/") }))
+    private fun week(plan: Plan) = plan.week(finished.count { it.workout.startsWith("${plan.id}/") })
 
     fun nextWorkout(plan: Plan) = workout(plan, nextDay(plan, finished))
 

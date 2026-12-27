@@ -124,7 +124,7 @@ fun SessionScreen(id: String, justDone: Boolean) {
             val volume = session.sets.sumOf { (it.kg ?: 0.0) * (it.reps ?: 0) }
             if (volume > 0) Card {
                 Body("You lifted in total")
-                Title("${model.units.showWeight(volume).substringBefore('.')} ${model.units.weight}", size = 44)
+                Title("${model.units.showWeight(volume)} ${model.units.weight}", size = 44)
             }
         }
         for (sets in session.groups) if (editing) SetsCard(session, sets) else Card {

@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,7 +56,7 @@ fun HomeScreen() {
         Card(onClick = { nav.open(Screen.WorkoutDetail(next.key)) }) {
             Body("Next in ${plan.name}")
             Title(next.name)
-            next.week?.let { Body("Week ${plan.weeks.indexOf(it) + 1} of ${plan.weeks.size}: ${it.name}") }
+            next.week?.let { Body("Week ${next.weekIndex + 1} of ${plan.weeks.size}: ${it.name}") }
             for (item in next.items.take(6)) {
                 val locked = model.isLocked(item)
                 Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -191,7 +192,7 @@ fun WorkoutScreen(key: String) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
             workout.plan?.let { Body(it.name) }
             Title(workout.name)
-            workout.week?.let { Body("Week ${workout.plan!!.weeks.indexOf(it) + 1}: ${it.name}") }
+            workout.week?.let { Body("Week ${workout.weekIndex + 1}: ${it.name}") }
             if (model.picks.size > model.openPicks.size && workout.items.any(model::isLocked)) Card(color = Tile) {
                 Body("Your free account keeps $FREE_PICKS added exercises open. The others are locked, not deleted.", color = Ink, size = 15)
                 QuietButton("Choose which $FREE_PICKS stay open") { nav.open(Screen.ChoosePicks) }
@@ -287,9 +288,9 @@ fun NameDialog(title: String, start: String, onClose: () -> Unit, onDone: (Strin
 }
 
 @Composable
-fun SureDialog(title: String, text: String, action: String, onClose: () -> Unit, onDone: () -> Unit) = AlertDialog(
+fun SureDialog(title: String, text: String, action: String, onClose: () -> Unit, color: Color = Coral, onDone: () -> Unit) = AlertDialog(
     onClose, title = { Heading(title) }, text = { Body(text) },
-    confirmButton = { TextButton({ onClose(); onDone() }) { Text(action, color = Coral) } },
+    confirmButton = { TextButton({ onClose(); onDone() }) { Text(action, color = color) } },
     dismissButton = { TextButton(onClose) { Text("Cancel") } },
 )
 
