@@ -59,7 +59,7 @@ fun HomeScreen() {
             for (item in next.items.take(6)) {
                 val locked = model.isLocked(item)
                 Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Text(model.catalog[item.exercise].name, Modifier.weight(1f), if (locked) Quiet else Ink, 16.sp)
+                    Text(model.catalog[item.exercise].name, Modifier.weight(1f), if (locked) Quiet else Ink, fontSize = 16.sp)
                     if (locked) Icon(Icons.Lock, "Locked", tint = Quiet) else Body(item.inWeek(next.week).target(), size = 15)
                 }
             }
@@ -150,7 +150,7 @@ fun PlanScreen(id: String) {
             Heading("Week by week")
             plan.weeks.forEachIndexed { i, week ->
                 Row {
-                    Text("Week ${i + 1}", Modifier.weight(1f), Ink, 16.sp)
+                    Text("Week ${i + 1}", Modifier.weight(1f), Ink, fontSize = 16.sp)
                     Body(week.name)
                 }
             }
@@ -248,7 +248,7 @@ private fun EditRow(workout: Workout, index: Int) {
     val move = { to: Int -> model.setItems(workout, items.toMutableList().also { it.add(to, it.removeAt(index)) }) }
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(model.catalog[item.exercise].name, Modifier.weight(1f), Ink, 17.sp, fontWeight = FontWeight.Medium)
+            Text(model.catalog[item.exercise].name, Modifier.weight(1f), Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             IconButton({ move(index - 1) }, enabled = index > 0) { Icon(Icons.Up, "Move up", tint = if (index > 0) Ink else Line) }
             IconButton({ move(index + 1) }, enabled = index < items.lastIndex) { Icon(Icons.Down, "Move down", tint = if (index < items.lastIndex) Ink else Line) }
             IconButton({ model.setItems(workout, items.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Trash, "Remove", tint = Coral) }

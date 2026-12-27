@@ -168,7 +168,7 @@ fun Pills(modifier: Modifier = Modifier, side: Dp = 20.dp, content: @Composable 
 
 @Composable
 fun Badge(text: String, color: Color = Ink, back: Color = Line) =
-    Text(text, Modifier.clip(RoundedCornerShape(6.dp)).background(back).padding(horizontal = 8.dp, vertical = 3.dp), color, 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Text(text, Modifier.clip(RoundedCornerShape(6.dp)).background(back).padding(horizontal = 8.dp, vertical = 3.dp), color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
 
 @Composable
 fun PremiumBadge() = Badge("Premium", Color.White, Ink)

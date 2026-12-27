@@ -16,6 +16,25 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Test
+        run: ./gradlew --no-daemon :shared:jvmTest
+      - name: Keep the pictures of the screens
+        if: always()
+        run: |
+          cd shared/build/screens
+          zip -q screens.zip *.png
+          gh release upload app-preview screens.zip --clobber --repo "$GITHUB_REPOSITORY"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -26,24 +45,14 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Find the release
+      - name: Build
+        run: ./gradlew --no-daemon :app:lintRelease :app:assembleRelease
+      - name: Publish
         run: |
+          cp app/build/outputs/apk/release/app-release.apk gym-app.apk
           gh release view app-preview >/dev/null 2>&1 || gh release create app-preview --prerelease --target "$GITHUB_SHA" \
             --title "Gym App preview" --notes "The newest test build, for Android 12 or newer, with pictures of its screens. Not for the store."
-      - name: Test
-        run: ./gradlew --no-daemon --continue :shared:jvmTest
-      - name: Keep the pictures of the screens
-        if: always()
-        run: |
-          mkdir -p out
-          cd shared/build/screens && zip -q "$GITHUB_WORKSPACE/out/screens.zip" *.png
-          gh release upload app-preview "$GITHUB_WORKSPACE/out/screens.zip" --clobber --repo "$GITHUB_REPOSITORY"
-      - name: Build
-        if: success() || failure()
-        run: |
-          ./gradlew --no-daemon :app:lintRelease :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk out/gym-app.apk
-          gh release upload app-preview out/gym-app.apk --clobber
+          gh release upload app-preview gym-app.apk --clobber
 
   # Apart from the build, because the graphics of an emulator can fail where a phone is fine.
   emulator:

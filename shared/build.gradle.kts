@@ -7,7 +7,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "app.gym.shared"
         compileSdk = 36
         minSdk = 31
@@ -31,7 +31,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
-            implementation(compose.desktop.currentOs)
+            implementation(libs.cmp.desktop)
             implementation(libs.cmp.ui.test)
         }
     }
