@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.gym"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         // The name of the app is still open. Google Play never lets this id change, so settle it before the first upload.
         applicationId = "app.gym.preview"
