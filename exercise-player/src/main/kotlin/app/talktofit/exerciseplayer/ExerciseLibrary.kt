@@ -6,10 +6,11 @@ import java.io.IOException
 
 /**
  * The `data` folder of this repository, or a copy with only the exercises you need.
+ * [read] gets a path in that folder, such as `clips/push-up-male.bin`.
  *
  * Its functions read files, so call them away from the main thread.
  */
-class ExerciseLibrary private constructor(private val read: (path: String) -> ByteArray) {
+class ExerciseLibrary(private val read: (path: String) -> ByteArray) {
     constructor(folder: File) : this({ File(folder, it).readBytes() })
 
     /** [folder] is the place of `catalog.json` in the assets of the app. Empty when it is at the top. */

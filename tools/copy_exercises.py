@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Copies chosen exercises from a checkout of talktofit-3d-exercises into the app.
+"""Copies the exercises of the free plans from a checkout of talktofit-3d-exercises into the app.
 
-    python3 tools/copy_exercises.py <checkout> bodyweight-squat push-up ...
+    python3 tools/copy_exercises.py <checkout>
 
 An exercise needs its clip, body, skin and equipment. Whatever was in the folder before is replaced.
 """
 import json
+import re
 import shutil
 import struct
 import sys
 from pathlib import Path
 
-TARGET = Path(__file__).resolve().parent.parent / "app/src/main/assets/data"
+ROOT = Path(__file__).resolve().parent.parent
+TARGET = ROOT / "app/src/main/assets/data"
+PLANS = ROOT / "shared/src/commonMain/kotlin/app/gym/data/Plans.kt"
+
+
+def free_exercises():
+    standard = PLANS.read_text().split("private val STANDARD")[1].split("private val BUILD_UP")[0]
+    return sorted(set(re.findall(r"^ +([a-z0-9-]+) \d+x\d+s? \d+$", standard, re.M)))
 
 
 def clip_header(path):
@@ -40,12 +48,11 @@ def main(source, ids):
     for name in sorted(files):
         (TARGET / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, TARGET / name)
-    (TARGET / "catalog.json").write_text(json.dumps([known[i] for i in ids], indent=1) + "\n")
     size = sum(f.stat().st_size for f in TARGET.rglob("*") if f.is_file())
-    print(f"{len(ids)} exercises, {len(files) + 1} files, {size / 1e6:.1f} MB")
+    print(f"{len(ids)} exercises, {len(files)} files, {size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2:])
+    main(sys.argv[1], free_exercises())

@@ -4,14 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "app.gym.test3d"
+    namespace = "app.gym"
     compileSdk = 36
     defaultConfig {
-        applicationId = "app.gym.test3d"
+        // The name of the app is still open. Google Play never lets this id change, so settle it before the first upload.
+        applicationId = "app.gym.preview"
         minSdk = 31
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.1.$versionCode"
+        versionName = "0.2.$versionCode"
     }
     signingConfigs {
         // A public throwaway key, so that a newer test build installs over an older one.
@@ -24,7 +25,6 @@ android {
         }
     }
     buildTypes {
-        // Speed is only worth measuring in an optimised build.
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -36,9 +36,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(project(":exercise-player"))
     implementation(platform(libs.compose.bom))
-    implementation(libs.compose.material3)
     implementation(libs.activity.compose)
-    testImplementation(libs.junit)
 }
