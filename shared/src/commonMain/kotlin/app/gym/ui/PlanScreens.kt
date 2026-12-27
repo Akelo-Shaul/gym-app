@@ -91,7 +91,7 @@ private fun WorkoutRow(workout: Workout, onClick: () -> Unit) = Card(onClick = o
 @Composable
 fun PlansScreen() {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
-    var goal by rememberSaveable { mutableStateOf(model.settings.goal ?: Goal.MUSCLE) }
+    var goal by rememberSaveable { mutableStateOf(model.plan?.goal ?: Goal.MUSCLE) }
     var naming by remember { mutableStateOf(false) }
     if (naming) NameDialog("Name your workout", "", { naming = false }) {
         naming = false

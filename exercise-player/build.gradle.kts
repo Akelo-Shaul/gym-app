@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.talktofit.exerciseplayer"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig { minSdk = 31 }
     buildFeatures { compose = true }
 }

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gym.model.Exercise
@@ -172,6 +174,10 @@ fun Badge(text: String, color: Color = Ink, back: Color = Line) =
 
 @Composable
 fun PremiumBadge() = Badge("Premium", Color.White, Ink)
+
+/** A text size that ignores the size of text in the phone's settings, for the few labels that have no room to grow. */
+@Composable
+fun fixed(size: Dp): TextUnit = with(LocalDensity.current) { size.toSp() }
 
 /** One exercise in a list. */
 @Composable

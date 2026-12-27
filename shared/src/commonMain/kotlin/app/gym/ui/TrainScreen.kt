@@ -142,7 +142,7 @@ fun SetsCard(session: Session, sets: List<SetLog>) {
     val exercise = model.catalog[sets.first().exercise]
     val last = remember(session.id, exercise.id) { if (session.finished != null) emptyList() else lastSets(exercise.id, model.finished) }
     Card {
-        ExerciseRow(exercise, if (last.isEmpty()) "See the right form in 3D" else "Last time: ${last.joinToString(limit = 3) { it.result(model.units) }}", onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) }) {
+        ExerciseRow(exercise, if (last.isEmpty()) "See the right form in 3D" else "Last time: ${last.map { it.result(model.units) }.distinct().joinToString(limit = 3)}", onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) }) {
             Icon(Icons.Next, null, tint = Quiet)
         }
         val timed = exercise.log == Log.TIME || exercise.log == Log.DISTANCE
@@ -180,7 +180,8 @@ private fun RowScope.Fields(log: Log, session: Session, set: SetLog) {
     val units = model.units
     val save = { new: SetLog -> model.updateSet(session, new) }
     val each = Modifier.weight(1f)
-    val weight = @Composable { NumberField(set.kg?.let(units::showWeight).orEmpty(), units.weight, each, true) { save(set.copy(kg = units.readWeight(it))) } }
+    val wide = Modifier.weight(1.25f)
+    val weight = @Composable { NumberField(set.kg?.let(units::showWeight).orEmpty(), units.weight, wide, true) { save(set.copy(kg = units.readWeight(it))) } }
     val reps = @Composable { NumberField(set.reps?.toString().orEmpty(), "reps", each, false) { save(set.copy(reps = it.toIntOrNull())) } }
     when (log) {
         Log.WEIGHT -> { weight(); reps() }
@@ -219,14 +220,14 @@ private fun NumberField(value: String, unit: String, modifier: Modifier, decimal
         singleLine = true, cursorBrush = SolidColor(Ink),
     ) { field ->
         Row(
-            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).background(Page).border(1.dp, if (focused) Ink else Line, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
-            Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).background(Page).border(1.dp, if (focused) Ink else Line, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f), Alignment.CenterEnd) {
                 if (text.text.isEmpty()) Text("–", color = Quiet, fontSize = 20.sp)
                 field()
             }
-            Text(unit, color = Quiet, fontSize = 14.sp)
+            Text(unit, color = Quiet, fontSize = fixed(14.dp), maxLines = 1)
         }
     }
 }

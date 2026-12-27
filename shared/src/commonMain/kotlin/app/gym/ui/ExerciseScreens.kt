@@ -102,7 +102,7 @@ fun ExerciseScreen(id: String, target: String?) {
                 onMuscle = { muscle = it }, onError = { failed = true }, modifier = Modifier.fillMaxSize(),
             )
         }
-        if (!failed) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp)) {
+        if (!failed) Pills(Modifier.padding(vertical = 6.dp)) {
             Pill(if (playing) "Pause" else "Play", false, icon = if (playing) Icons.Pause else Icons.Play) { playing = !playing }
             Pill("Slow", slow) { slow = !slow }
             Pill(if (model.settings.female) "Female body" else "Male body", false) { model.change { copy(female = !female) } }

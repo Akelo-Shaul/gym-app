@@ -3,6 +3,7 @@ package app.gym.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,7 +24,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.unit.dp
 import app.gym.model.Exercise
 
 /** What the shared screens need from the phone. The iPhone app will bring its own. */
@@ -134,7 +135,7 @@ private fun Main(nav: Nav) {
         NavigationBar(containerColor = Color.White, windowInsets = WindowInsets(0, 0, 0, 0)) {
             for (tab in Tab.entries) NavigationBarItem(
                 selected = nav.tab == tab, onClick = { nav.tab = tab },
-                icon = { Icon(tab.icon, null) }, label = { Text(tab.label) },
+                icon = { Icon(tab.icon, null) }, label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = fixed(13.dp)) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Color.White, selectedTextColor = Ink, indicatorColor = Ink, unselectedIconColor = Quiet, unselectedTextColor = Quiet,
                 ),

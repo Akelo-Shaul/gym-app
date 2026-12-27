@@ -9,7 +9,7 @@ plugins {
 kotlin {
     android {
         namespace = "app.gym.shared"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 31
         androidResources { enable = true }
     }
