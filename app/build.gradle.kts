@@ -20,6 +20,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        buildConfigField("String", "SHOP_KEY", "\"${providers.gradleProperty("shopKey").get()}\"")
         versionName = "0.2.$versionCode"
     }
     signingConfigs {
@@ -39,7 +40,10 @@ android {
             signingConfig = signingConfigs["test"]
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     androidResources { noCompress += "bin" }
 }
 
@@ -55,4 +59,5 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.revenuecat)
 }

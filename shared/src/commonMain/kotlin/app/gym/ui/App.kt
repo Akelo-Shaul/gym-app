@@ -46,6 +46,9 @@ interface Phone {
     @Composable
     fun google(): (suspend () -> GoogleToken?)?
 
+    /** Null while the app has no shop. Then a switch in the settings stands in for the subscription. */
+    val shop: Shop?
+
     /** Null while the app has no service for them. */
     val reports: Reports?
 
@@ -117,6 +120,10 @@ val LocalUi = staticCompositionLocalOf<Ui> { error("No Ui") }
 fun App(ui: Ui) = Look {
     val reports = ui.model.settings.reports == true
     LaunchedEffect(reports) { ui.phone.reports?.allow(reports) }
+    ui.phone.shop?.let { shop ->
+        LaunchedEffect(shop) { shop.listen(ui.model::paid) }
+        LaunchedEffect(shop, ui.account.login?.id) { shop.user(ui.account.login?.id) }
+    }
     CompositionLocalProvider(LocalUi provides ui) {
         Box(Modifier.fillMaxSize().background(Page).safeDrawingPadding()) {
             when {

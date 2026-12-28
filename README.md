@@ -29,14 +29,17 @@ installation. Every push replaces it with a new build.
 ## Before the launch
 
 - **Review:** no trainer has checked the plans in `Plans.kt`, the cues in `Cues.kt` or the 3D movements yet.
-- **Subscription:** `AppModel.premium` is a switch for testing. The subscription service has to replace it, and the prices in
-  `OtherScreens.kt` have to come from Google Play.
+- **Subscription:** needs the public key of the app from RevenueCat in `gradle.properties`, an entitlement called `premium`, and an offering
+  with a yearly and a monthly package. Until then Premium is a switch for testing. In Google Play, the grace period has to be 0 days.
+- **Crash reports and counts:** need `google-services.json` from Firebase in the folder `app`. They stay off until the user agrees.
 - **Email codes:** Supabase only sends them to everyone, and with our text, once an email service is set under Authentication, Emails,
   SMTP Settings. Then `supabase/templates/code.html` belongs in the templates "Confirm sign up" and "Magic link or OTP".
 - **Google sign-in:** the final app id and signing key need their own "Android" client in Google Cloud, and Google has to publish the
   consent screen, or only test users can sign in.
-- **Privacy:** a privacy policy has to say what the backup holds and how to delete it.
-- **3D files:** exercises that are not built in come from the library's GitHub page. `ExerciseFiles.kt` has the address to change.
+- **Privacy:** a privacy policy has to say what the backup, the reports and the subscription service hold, and how to delete it.
+- **3D files:** exercises that are not built in come from the library's GitHub page. The workflow "Upload the 3D exercises" copies them to
+  Cloudflare R2, with the secrets `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Then `ExerciseFiles.kt` needs
+  the new address. The public r2.dev address is limited, so the launch needs an own domain.
 - **Identity:** the name, the app id `app.gym.preview` and the signing key are placeholders.
 
 ## Licenses

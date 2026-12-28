@@ -57,6 +57,8 @@ class AndroidPhone(private val context: Context) : Phone {
         return { askGoogle(activity) }
     }
 
+    override val shop by lazy { RevenueCatShop.of(context) }
+
     override val reports by lazy { FirebaseReports.of(context) }
 
     override suspend fun downloadedBytes() = withContext(Dispatchers.IO) { files.downloadedBytes() }

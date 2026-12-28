@@ -153,7 +153,7 @@ print(adb("shell", "logcat -d -v brief | grep -iE 'Google  *\\(|credential|ident
 if not adb("shell", f"pidof {APP} || true").strip():
     fail("The app closed itself")
 
-# The same app with Firebase in it. It has to start, and to stay silent until the user agrees.
+# The same app with Firebase and RevenueCat in it, but with keys that belong to nobody. It has to start and to explain itself.
 if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
     adb("logcat", "-c")
     adb("install", "-r", sys.argv[3])
@@ -167,8 +167,19 @@ if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
         time.sleep(1)
     picture("9-reports")
     tap("No")
-    time.sleep(5)
+    adb("shell", "input", "swipe", "500", "700", "500", "2000", "300")
+    tap("Settings")
+    for _ in range(6):
+        if "See what Premium adds" in places():
+            break
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+        time.sleep(1)
+    tap("See what Premium adds")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+    wait("Try again")
+    picture("10-shop")
     if not adb("shell", f"pidof {APP} || true").strip():
         fail("The app closed itself")
-    print(adb("shell", "logcat -d -v brief | grep -E 'FirebaseApp|FirebaseCrashlytics|FA  *\\(|FA-SVC' | tail -20 || true"))
+    print(adb("shell", "logcat -d -v brief | grep -E 'Purchases|FirebaseApp|FirebaseCrashlytics|FA  *\\(|FA-SVC' | tail -20 || true"))
 print("Everything worked")

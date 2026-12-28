@@ -53,6 +53,11 @@ fun HomeScreen() {
                 BigButton("Continue") { nav.open(Screen.Train) }
             }
         }
+        if (model.paid == Paid.FAILED) Card(color = Tile) {
+            Heading("Your Premium plan has stopped")
+            Body("The payment didn't go through. Premium comes back as soon as it is paid. Everything you logged is still here.", color = Ink, size = 15)
+            ManageButton("Fix the payment")
+        }
         val next = model.nextWorkout(plan)
         Card(onClick = { nav.open(Screen.WorkoutDetail(next.key)) }) {
             Body("Next in ${plan.name}")

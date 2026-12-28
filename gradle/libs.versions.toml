@@ -29,6 +29,7 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+revenuecat = { module = "com.revenuecat.purchases:purchases", version = "11.11.1" }
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 
