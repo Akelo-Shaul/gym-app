@@ -240,7 +240,7 @@ class WalkTest {
                 assertTrue(ui.model.premium && ui.nav.stack.isEmpty())
                 ui.nav.open(Screen.SettingsPage)
                 waitForIdle()
-                onNodeWithText("Change or cancel in Google Play").performScrollTo().performClick()
+                onNodeWithText("Change or cancel my plan").performScrollTo().performClick()
                 shot("66-subscribed")
                 ui.nav.back()
                 shop.tell(Paid.FAILED)

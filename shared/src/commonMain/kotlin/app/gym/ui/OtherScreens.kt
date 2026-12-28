@@ -1,6 +1,7 @@
 package app.gym.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -66,7 +67,7 @@ fun PaywallScreen(why: Why) {
 
 @Composable
 private fun Prices(offers: List<Offer>, yearly: Boolean, onChoose: (Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (offer in offers) Pill("${if (offer.yearly) "Yearly" else "Monthly"} ${offer.price}", offer.yearly == yearly) { onChoose(offer.yearly) }
     }
     val chosen = offers.find { it.yearly == yearly } ?: return
@@ -225,7 +226,7 @@ fun SettingsScreen() {
                     else -> "You have the free version."
                 },
             )
-            if (model.premium) ManageButton("Change or cancel in Google Play")
+            if (model.premium) ManageButton("Change or cancel my plan")
             else if (model.paid == Paid.FAILED) ManageButton("Fix the payment")
             else QuietButton("See what Premium adds") { nav.open(Screen.Paywall(Why.MORE)) }
         } else Card {
