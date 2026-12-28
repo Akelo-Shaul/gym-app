@@ -110,4 +110,27 @@ time.sleep(25)
 picture("6-downloaded")
 if "Try again" in places():
     fail("The download did not work")
+
+# The real server answers. It knows that nobody has this address, so no email is sent.
+start()
+for _ in range(3):
+    if "Train" not in places():
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1)
+tap("Train")
+tap("Settings")
+tap("Sign in to back them up")
+tap("Email")
+adb("shell", "input", "text", "nobody@example.com")
+time.sleep(1)
+tap("Send me a code")
+end = time.time() + 40
+while not (answer := [t for t in places() if t.startswith(("That email", "The server", "Too many", "No connection", "We sent"))]):
+    if time.time() > end:
+        fail("The server did not answer")
+    time.sleep(1)
+picture("7-sign-in")
+print(answer[0])
+if answer[0].startswith("No connection"):
+    fail("The app can't reach the server")
 print("Everything worked")
