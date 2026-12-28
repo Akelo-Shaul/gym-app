@@ -67,13 +67,11 @@ jobs:
         run: |
           grep -qx 'shopKey=' gradle.properties || exit 0
           ./gradlew --no-daemon :app:assembleRelease -PshopKey=goog_thiskeybelongstonobody -x uploadCrashlyticsMappingFileRelease
-          mkdir with-services
-          cp app/build/outputs/apk/release/app-release.apk with-services/
+          cp app/build/outputs/apk/release/app-release.apk with-services.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: with-services
-          path: with-services
-          if-no-files-found: ignore
+          name: apps
+          path: "*.apk"
           retention-days: 1
 
   # Apart from the build, because the graphics of an emulator can fail where a phone is fine.
@@ -84,9 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Get the app
-        run: |
-          gh release download app-preview --pattern '*.apk' --dir out
-          gh run download "$GITHUB_RUN_ID" --name with-services --dir out/with-services || true
+        # From this run, because another branch may have replaced the one on the release.
+        run: gh run download "$GITHUB_RUN_ID" --name apps --dir out
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -103,7 +100,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/emulator_check.py out/gym-app.apk out/screenshots out/with-services/app-release.apk
+          script: python3 tools/emulator_check.py out/gym-app.apk out/screenshots out/with-services.apk
       - name: Keep the screenshots
         if: always()
         run: |
