@@ -22,7 +22,7 @@ import com.revenuecat.purchases.awaitPurchase
 import com.revenuecat.purchases.awaitRestore
 import com.revenuecat.purchases.awaitShowManageSubscriptions
 import com.revenuecat.purchases.interfaces.UpdatedCustomerInfoListener
-import kotlin.math.roundToInt
+import com.revenuecat.purchases.models.Period
 
 /** The name of the entitlement in RevenueCat that both subscriptions give. */
 private const val PREMIUM = "premium"
@@ -44,7 +44,7 @@ class RevenueCatShop private constructor(private val context: Context) : Shop {
 
     override suspend fun offers(): List<Offer> = packages().map {
         val free = it.product.defaultOption?.freePhase
-        Offer(it.identifier, it.packageType == PackageType.ANNUAL, it.product.price.formatted, free?.billingPeriod?.valueInDays?.roundToInt() ?: 0)
+        Offer(it.identifier, it.packageType == PackageType.ANNUAL, it.product.price.formatted, free?.billingPeriod?.days() ?: 0)
     }
 
     private suspend fun packages() = shop.awaitOfferings().current?.run { listOfNotNull(annual, monthly) }.orEmpty()
@@ -75,6 +75,15 @@ class RevenueCatShop private constructor(private val context: Context) : Shop {
             premium.billingIssueDetectedAt != null -> Paid.FAILED
             else -> Paid.NO
         }
+    }
+
+    /** The store may write 7 days as 1 week. */
+    private fun Period.days() = value * when (unit) {
+        Period.Unit.DAY -> 1
+        Period.Unit.WEEK -> 7
+        Period.Unit.MONTH -> 30
+        Period.Unit.YEAR -> 365
+        Period.Unit.UNKNOWN -> 0
     }
 
     companion object {
