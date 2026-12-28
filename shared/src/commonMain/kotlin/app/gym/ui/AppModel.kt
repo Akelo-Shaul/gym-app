@@ -90,9 +90,10 @@ class AppModel(
     /** Shows what the backup wrote into the [store]. */
     suspend fun reload() {
         // Loads again if the user changed something meanwhile, because that isn't in what was loaded.
+        var saved: Saved
         do {
             val before = changes
-            val saved = withContext(writer) { store.load() }
+            saved = withContext(writer) { store.load() }
         } while (before != changes)
         settings = saved.settings ?: settings
         edits = saved.edits
