@@ -57,6 +57,8 @@ class AndroidPhone(private val context: Context) : Phone {
         return { askGoogle(activity) }
     }
 
+    override val reports by lazy { FirebaseReports.of(context) }
+
     override suspend fun downloadedBytes() = withContext(Dispatchers.IO) { files.downloadedBytes() }
 
     override suspend fun clearDownloads() = withContext(Dispatchers.IO) { files.clear() }

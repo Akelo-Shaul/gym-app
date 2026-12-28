@@ -152,4 +152,23 @@ print("After Google:", list(places()))
 print(adb("shell", "logcat -d -v brief | grep -iE 'Google  *\\(|credential|identity.googleid' | tail -40 || true"))
 if not adb("shell", f"pidof {APP} || true").strip():
     fail("The app closed itself")
+
+# The same app with Firebase in it. It has to start, and to stay silent until the user agrees.
+if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
+    adb("logcat", "-c")
+    adb("install", "-r", sys.argv[3])
+    adb("shell", "am", "force-stop", APP)
+    start()
+    wait("Train")
+    for _ in range(4):
+        if "Yes, that's fine" in places() or "Yes, that&#39;s fine" in places():
+            break
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+        time.sleep(1)
+    picture("9-reports")
+    tap("No")
+    time.sleep(5)
+    if not adb("shell", f"pidof {APP} || true").strip():
+        fail("The app closed itself")
+    print(adb("shell", "logcat -d -v brief | grep -E 'FirebaseApp|FirebaseCrashlytics|FA  *\\(|FA-SVC' | tail -20 || true"))
 print("Everything worked")

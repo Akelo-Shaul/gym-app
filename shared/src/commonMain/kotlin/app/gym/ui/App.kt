@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -44,6 +45,9 @@ interface Phone {
     /** Asks the user for their Google account. The answer is null if they changed their mind. Null instead of a function if this phone can't ask. */
     @Composable
     fun google(): (suspend () -> GoogleToken?)?
+
+    /** Null while the app has no service for them. */
+    val reports: Reports?
 
     suspend fun downloadedBytes(): Long
     suspend fun clearDownloads()
@@ -101,12 +105,18 @@ class Nav {
     fun systemBack() = if (stack.isNotEmpty()) back() else tab = Tab.TRAIN
 }
 
-class Ui(val model: AppModel, val account: Account, val nav: Nav, val phone: Phone)
+class Ui(val model: AppModel, val account: Account, val nav: Nav, val phone: Phone) {
+    fun count(step: Step) {
+        if (model.settings.reports == true) phone.reports?.count(step)
+    }
+}
 
 val LocalUi = staticCompositionLocalOf<Ui> { error("No Ui") }
 
 @Composable
 fun App(ui: Ui) = Look {
+    val reports = ui.model.settings.reports == true
+    LaunchedEffect(reports) { ui.phone.reports?.allow(reports) }
     CompositionLocalProvider(LocalUi provides ui) {
         Box(Modifier.fillMaxSize().background(Page).safeDrawingPadding()) {
             when {

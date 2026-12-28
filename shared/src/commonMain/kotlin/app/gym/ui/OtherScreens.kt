@@ -38,6 +38,8 @@ private const val YEARLY = "\$29.99"
 fun PaywallScreen(why: Why) {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
     var yearly by remember { mutableStateOf(true) }
+    val ui = LocalUi.current
+    LaunchedEffect(Unit) { ui.count(Step.SAW_PRICES) }
     ScrollPage(null, nav::back) {
         PremiumBadge()
         Title(why.title, size = 38)
@@ -123,6 +125,13 @@ fun SettingsScreen() {
                     downloaded = ui.phone.downloadedBytes()
                 }
             }
+        }
+        if (ui.phone.reports != null) Card {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Heading("Crash reports and counts", Modifier.weight(1f))
+                Switch(model.settings.reports == true, { model.change { copy(reports = it) } }, colors = SwitchDefaults.colors(checkedTrackColor = Good))
+            }
+            Body("Shows us what breaks and which steps people use. Never your email, your plan or what you lift.", size = 15)
         }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {

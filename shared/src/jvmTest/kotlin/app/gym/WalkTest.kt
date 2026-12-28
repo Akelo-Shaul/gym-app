@@ -36,7 +36,9 @@ import app.gym.ui.AppModel
 import app.gym.ui.Nav
 import app.gym.ui.Phone
 import app.gym.ui.Picture
+import app.gym.ui.Reports
 import app.gym.ui.Screen
+import app.gym.ui.Step
 import app.gym.ui.Tab
 import app.gym.ui.Ui
 import app.gym.ui.Why
@@ -70,6 +72,12 @@ private object NoPhone : Phone {
 
     @Composable
     override fun google(): (suspend () -> GoogleToken?)? = null
+    val sent = mutableListOf<String>()
+    override val reports = object : Reports {
+        override fun allow(yes: Boolean) { sent += "allowed $yes" }
+        override fun count(step: Step) { sent += step.name }
+    }
+
     override suspend fun downloadedBytes() = 12_300_000L
     override suspend fun clearDownloads() = Unit
     override val licenses = listOf("3D exercises" to "MIT License")
@@ -161,6 +169,23 @@ class WalkTest {
         tap("Done")
         shot("09-home")
         assertEquals(1, ui.model.finished.size)
+    }
+
+    @Test
+    fun nothingIsSentWithoutPermission() = walk(before = ::choosePlan) { ui ->
+        NoPhone.sent.clear()
+        val look = { ui.nav.open(Screen.Paywall(Why.OWN)); waitForIdle(); ui.nav.back(); waitForIdle() }
+        look()
+        onNodeWithText("Yes, that's fine").performScrollTo()
+        shot("63-reports")
+        assertEquals(emptyList(), NoPhone.sent - "allowed false")
+        onNodeWithText("Yes, that's fine").performClick()
+        waitForIdle()
+        look()
+        ui.model.change { copy(reports = false) }
+        waitForIdle()
+        look()
+        assertEquals(listOf("allowed true", "SAW_PRICES", "allowed false"), NoPhone.sent.dropWhile { it == "allowed false" })
     }
 
     @Test

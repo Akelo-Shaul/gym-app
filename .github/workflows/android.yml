@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: write # for the release
+  actions: read # to hand a file from one job to the next
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -61,6 +62,20 @@ jobs:
           gh release view app-preview >/dev/null 2>&1 || gh release create app-preview --prerelease --target "$GITHUB_SHA" \
             --title "Gym App preview" --notes "The newest test build, for Android 12 or newer, with pictures of its screens. Not for the store."
           gh release upload app-preview gym-app.apk --clobber
+      # Until the real file from Firebase is there, a made-up one shows that the app still builds and starts with Firebase in it.
+      - name: Build with Firebase
+        if: hashFiles('app/google-services.json') == ''
+        run: |
+          python3 tools/fake_firebase.py > app/google-services.json
+          ./gradlew --no-daemon :app:assembleRelease -x uploadCrashlyticsMappingFileRelease
+          mkdir with-firebase
+          cp app/build/outputs/apk/release/app-release.apk with-firebase/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: with-firebase
+          path: with-firebase
+          if-no-files-found: ignore
+          retention-days: 1
 
   # Apart from the build, because the graphics of an emulator can fail where a phone is fine.
   emulator:
@@ -70,7 +85,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Get the app
-        run: gh release download app-preview --pattern '*.apk' --dir out
+        run: |
+          gh release download app-preview --pattern '*.apk' --dir out
+          gh run download "$GITHUB_RUN_ID" --name with-firebase --dir out/with-firebase || true
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -84,7 +101,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/emulator_check.py out/gym-app.apk out/screenshots
+          script: python3 tools/emulator_check.py out/gym-app.apk out/screenshots out/with-firebase/app-release.apk
       - name: Keep the screenshots
         if: always()
         run: |

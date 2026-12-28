@@ -27,6 +27,7 @@ fun SignInScreen(onBack: () -> Unit, onDone: () -> Unit) {
     val account = ui.account
     val google = ui.phone.google()
     val scope = rememberCoroutineScope()
+    val done = { ui.count(Step.SIGNED_IN); onDone() }
     var email by rememberSaveable { mutableStateOf(account.login?.email.orEmpty()) }
     var code by rememberSaveable { mutableStateOf("") }
     var sent by rememberSaveable { mutableStateOf(false) }
@@ -49,7 +50,7 @@ fun SignInScreen(onBack: () -> Unit, onDone: () -> Unit) {
             Field("Code", code, KeyboardType.Number) { new -> code = new.filter { it.isDigit() }.take(10) }
             problem?.let { Body(it, color = Coral) }
             BigButton(if (busy) "One moment…" else "Sign in", enabled = !busy && code.length >= 6) {
-                run { problem = account.signIn(email.trim(), code); if (problem == null) onDone() }
+                run { problem = account.signIn(email.trim(), code); if (problem == null) done() }
             }
             if (!busy) QuietButton("Send a new code") { code = ""; send() }
         } else {
@@ -57,7 +58,7 @@ fun SignInScreen(onBack: () -> Unit, onDone: () -> Unit) {
             if (google != null) BigButton("Continue with Google", enabled = !busy) {
                 run {
                     try {
-                        google()?.let { problem = account.signIn(it); if (problem == null) onDone() }
+                        google()?.let { problem = account.signIn(it); if (problem == null) done() }
                     } catch (stop: CancellationException) {
                         throw stop
                     } catch (_: Exception) {
