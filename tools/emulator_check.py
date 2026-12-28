@@ -149,6 +149,7 @@ tap("Continue with Google")
 time.sleep(12)
 picture("8-google")
 print("After Google:", list(places()))
+print(adb("shell", "logcat -d -v brief | grep -iE 'Google  *\\(|credential|identity.googleid' | tail -40 || true"))
 if not adb("shell", f"pidof {APP} || true").strip():
     fail("The app closed itself")
 print("Everything worked")

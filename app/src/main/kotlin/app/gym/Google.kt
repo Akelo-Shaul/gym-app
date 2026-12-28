@@ -1,10 +1,12 @@
 package app.gym
 
 import android.content.Context
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import app.gym.data.GoogleToken
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -27,6 +29,10 @@ suspend fun askGoogle(activity: Context): GoogleToken? {
         CredentialManager.create(activity).getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build()).credential
     } catch (_: GetCredentialCancellationException) {
         return null
+    } catch (error: GetCredentialException) {
+        // The type and the text of Google say what is wrong with the setup. They hold nothing about the user.
+        Log.w("Google", "${error.type}: ${error.message}")
+        throw error
     }
     check(credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) { "Not a Google account" }
     return GoogleToken(GoogleIdTokenCredential.createFrom(credential.data).idToken, nonce)
