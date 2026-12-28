@@ -43,7 +43,7 @@ fun PaywallScreen(why: Why) {
         Title(why.title, size = 38)
         if (why == Why.MORE) Body("$FREE_NOTE $SWAP_NOTE")
         for (benefit in listOf(
-            "Every exercise in every workout, and any you add", "6 programmes that change from week to week", "Workouts you build yourself", "Charts for every exercise and your full history",
+            "Every exercise in every workout, and any you add", "6 programmes that change every week, for dumbbells or the gym", "Workouts you build yourself", "Charts for every exercise and your full history",
         )) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Check, null, tint = Good)
             Body(benefit, color = Ink)

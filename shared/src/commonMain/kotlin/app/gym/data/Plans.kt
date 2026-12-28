@@ -10,6 +10,7 @@ import app.gym.model.Level
 import app.gym.model.Level.BEGINNER
 import app.gym.model.Level.INTERMEDIATE
 import app.gym.model.Place
+import app.gym.model.Place.BODY
 import app.gym.model.Place.GYM
 import app.gym.model.Place.HOME
 import app.gym.model.Plan
@@ -264,6 +265,110 @@ private val STANDARD = listOf(
             pull-ups 4x6 120
             dumbbell-bench-press 3x8 90
             cable-rope-face-pulls 3x15 60
+        """),
+    ),
+    plan(
+        "muscle-body-1", "Body weight basics", MUSCLE, BODY, BEGINNER,
+        "Two full-body workouts to alternate, three times a week. You need no weights, only the floor, a chair and a step.",
+        day("Workout A", """
+            bodyweight-squat 3x12 75
+            incline-push-up 3x8 90
+            supermans 3x10 60
+            glute-bridge 3x12 60
+            dead-bug 3x8 45
+        """),
+        day("Workout B", """
+            bodyweight-reverse-lunge 3x8 90
+            bodyweight-knee-push-ups 3x8 90
+            single-leg-glute-bridge 3x8 60
+            single-leg-standing-calf-raise 3x12 45
+            front-plank-on-elbows 3x20s 45
+        """),
+    ),
+    plan(
+        "muscle-body-2", "Body weight builder", MUSCLE, BODY, INTERMEDIATE,
+        "Upper and lower body on separate days, four times a week. Many reps and slow movements replace the weights.",
+        day("Upper body", """
+            push-up 4x12 90
+            pike-push-up 4x8 90
+            supermans 4x12 60
+            diamond-push-ups 3x8 75
+            hollow-body-hold 3x25s 45
+        """),
+        day("Lower body", """
+            bulgarian-split-squat 4x10 90
+            single-leg-glute-bridge 4x12 60
+            cossack-squat 3x8 75
+            walking-lunge 3x16 75
+            single-leg-standing-calf-raise 4x15 45
+        """),
+    ),
+    plan(
+        "weight-body-1", "Gentle start", WEIGHT, BODY, BEGINNER,
+        "Full-body workouts with short rests, three times a week. Nothing jumps, so it is quiet and kind to your joints.",
+        day("Workout A", """
+            bodyweight-box-squat 3x12 45
+            incline-push-up 3x8 45
+            glute-bridge 3x15 45
+            bird-dog 3x10 30
+            bodyweight-deadlift 3x12 45
+        """),
+        day("Workout B", """
+            bodyweight-step-up 3x10 45
+            bodyweight-knee-push-ups 3x8 45
+            supermans 3x10 30
+            squat-to-calf-raise 3x12 45
+            front-plank-on-elbows 3x20s 30
+        """),
+    ),
+    plan(
+        "weight-body-2", "No-weight circuits", WEIGHT, BODY, INTERMEDIATE,
+        "Fast full-body circuits that keep your heart rate up, three or four times a week. They include jumps.",
+        day("Circuit A", """
+            burpee 4x8 60
+            walking-lunge 4x16 45
+            mountain-climber 4x30s 30
+            push-up 4x10 45
+            bicycle-crunches 3x20 30
+        """),
+        day("Circuit B", """
+            jump-squats 4x12 45
+            squat-thrusts 4x10 45
+            high-knees-running 4x30s 30
+            skater-bound 4x16 45
+            jumping-jack 3x45s 30
+        """),
+    ),
+    plan(
+        "strength-body-1", "Strong without weights", STRENGTH, BODY, BEGINNER,
+        "Two full-body workouts to alternate, three times a week. Slow, controlled sets with proper rest.",
+        day("Workout A", """
+            bodyweight-reverse-lunge 4x8 90
+            incline-push-up 4x8 120
+            supermans 4x10 60
+            front-plank-on-elbows 3x30s 60
+        """),
+        day("Workout B", """
+            bodyweight-step-up 4x8 90
+            bodyweight-knee-push-ups 4x8 120
+            single-leg-glute-bridge 4x8 90
+            elbow-side-plank 3x20s 60
+        """),
+    ),
+    plan(
+        "strength-body-2", "Hard body weight", STRENGTH, BODY, INTERMEDIATE,
+        "Working one side at a time makes your own weight feel much heavier. Three or four times a week.",
+        day("Workout A", """
+            bulgarian-split-squat 5x8 120
+            decline-push-up 5x8 120
+            single-legged-romanian-deadlifts 4x8 90
+            hollow-body-hold 3x30s 60
+        """),
+        day("Workout B", """
+            cossack-squat 4x8 90
+            archer-push-up 4x5 120
+            single-leg-hip-thrust 4x10 90
+            rkc-plank 3x20s 60
         """),
     ),
 )

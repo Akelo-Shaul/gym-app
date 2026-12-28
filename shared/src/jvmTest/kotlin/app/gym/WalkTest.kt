@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -117,6 +118,35 @@ class WalkTest {
         tap("Done")
         shot("09-home")
         assertEquals(1, ui.model.finished.size)
+    }
+
+    @Test
+    fun withoutDumbbellsThereIsOnlyBodyWeight() = walk { ui ->
+        tap("Get my plan")
+        tap("Build muscle")
+        tap("New to it")
+        tap("At home without dumbbells")
+        shot("50-body-suggestion")
+        tap("See the first workout")
+        assertEquals("muscle-body-1", ui.model.plan!!.id)
+        shot("51-body-workout")
+        ui.nav.home(Tab.PLANS)
+        shot("52-body-plans")
+        ui.nav.home(Tab.EXERCISES)
+        waitForIdle()
+        shot("53-body-library")
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("goblet")
+        waitForIdle()
+        onAllNodesWithText("Dumbbell Goblet Squat").assertCountEquals(0)
+        // Getting dumbbells later
+        ui.nav.home(Tab.PLANS)
+        waitForIdle()
+        tap("Home, dumbbells")
+        waitForIdle()
+        tap("Home basics")
+        waitForIdle()
+        tap("Use this plan")
+        assertEquals("muscle-home-1", ui.model.plan!!.id)
     }
 
     @Test

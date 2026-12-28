@@ -36,6 +36,7 @@ import app.gym.data.cues
 import app.gym.data.fix
 import app.gym.model.Equipment
 import app.gym.model.Exercise
+import app.gym.model.Place
 import app.gym.model.search
 
 /** All exercises. With [target] a tap leads to adding one to that workout, or to swapping it for the one at [place]. */
@@ -44,7 +45,11 @@ fun LibraryScreen(target: String? = null, place: Int? = null) {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
     var query by rememberSaveable { mutableStateOf("") }
     var muscle by rememberSaveable { mutableStateOf<String?>(null) }
-    var equipment by rememberSaveable { mutableStateOf<Equipment?>(null) }
+    // Without dumbbells the list starts with body weight only. The user can turn that off.
+    var equipment by rememberSaveable {
+        val plan = target?.let(model::workout)?.plan ?: model.plan
+        mutableStateOf(Equipment.BODYWEIGHT.takeIf { plan?.place == Place.BODY })
+    }
     val found = remember(query, muscle, equipment) { model.catalog.all.search(query, muscle, equipment) }
     Column(Modifier.fillMaxSize()) {
         if (target != null) TopBar(nav::back, if (place == null) "Add exercise" else "Swap exercise") else Title("Exercises", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp))

@@ -95,6 +95,7 @@ private fun WorkoutRow(workout: Workout, onClick: () -> Unit) = Card(onClick = o
 fun PlansScreen() {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
     var goal by rememberSaveable { mutableStateOf(model.plan?.goal ?: Goal.MUSCLE) }
+    var place by rememberSaveable { mutableStateOf(model.plan?.place ?: Place.HOME) }
     var naming by remember { mutableStateOf(false) }
     if (naming) NameDialog("Name your workout", "", { naming = false }) {
         naming = false
@@ -103,9 +104,10 @@ fun PlansScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp), Arrangement.spacedBy(16.dp)) {
         Title("Plans", Modifier.padding(horizontal = 20.dp))
         Pills { for (g in Goal.entries) Pill(g.label, g == goal) { goal = g } }
+        Pills { for (p in Place.entries) Pill(p.short, p == place) { place = p } }
         Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
             Body(goal.about)
-            for (plan in PLANS.filter { it.goal == goal }) Card(onClick = { nav.open(Screen.PlanDetail(plan.id)) }) {
+            for (plan in PLANS.filter { it.goal == goal && it.place == place }) Card(onClick = { nav.open(Screen.PlanDetail(plan.id)) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Heading(plan.name, Modifier.weight(1f))
                     if (plan == model.plan) Badge("Your plan", Good, GoodTint)
@@ -125,7 +127,7 @@ fun PlansScreen() {
 
 private val Plan.facts
     get() = listOfNotNull(
-        if (place == Place.HOME) "Home" else "Gym",
+        place.short,
         level.label,
         "${days.size} workouts",
         "${weeks.size} weeks".takeIf { premium },
@@ -144,7 +146,7 @@ fun PlanScreen(id: String) {
         when {
             plan == model.plan -> Badge("Your plan", Good, GoodTint)
             model.mayUse(plan) -> BigButton("Use this plan") {
-                model.change { copy(planId = plan.id) }
+                model.change { copy(planId = plan.id, place = plan.place) }
                 nav.home()
             }
             else -> BigButton("Unlock with Premium") { nav.open(Screen.Paywall(Why.PLAN)) }

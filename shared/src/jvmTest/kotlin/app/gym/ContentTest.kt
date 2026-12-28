@@ -16,6 +16,7 @@ import app.gym.resources.Res
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The plans, cues and pictures fit the catalog. */
@@ -28,7 +29,7 @@ class ContentTest {
             assertEquals(1, PLANS.count { !it.premium && it.goal == goal && it.level == level && it.place == place })
             suggest(PLANS, goal, level, place)
         }
-        assertEquals(12, PLANS.count { !it.premium })
+        assertEquals(18, PLANS.count { !it.premium })
         for (goal in Goal.entries) assertEquals(2, PLANS.count { it.premium && it.goal == goal })
         assertEquals(PLANS.size, PLANS.map { it.id }.distinct().size)
     }
@@ -48,6 +49,15 @@ class ContentTest {
     fun homePlansNeedOnlyDumbbells() {
         for (plan in PLANS.filter { it.place == Place.HOME }) for (item in plan.days.flatMap { it.items }) {
             assertTrue(catalog[item.exercise].equipment in setOf(Equipment.BODYWEIGHT, Equipment.DUMBBELL), "${plan.name}: ${item.exercise}")
+        }
+    }
+
+    @Test
+    fun plansWithoutDumbbellsNeedOnlyTheBody() {
+        val needsMore = setOf("prone-y-t-raises", "assisted-pistol-squat", "inverted-row", "pull-ups", "chin-ups", "hanging-knee-raises", "parallel-bar-dips")
+        for (plan in PLANS.filter { it.place == Place.BODY }) for (item in plan.days.flatMap { it.items }) {
+            assertEquals(Equipment.BODYWEIGHT, catalog[item.exercise].equipment, "${plan.name}: ${item.exercise}")
+            assertFalse(item.exercise in needsMore, "${plan.name}: ${item.exercise} needs a bar or a gym bench")
         }
     }
 

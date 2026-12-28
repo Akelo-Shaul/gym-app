@@ -13,9 +13,10 @@ enum class Level(val label: String, val about: String) {
     INTERMEDIATE("Some experience", "You know the main exercises"),
 }
 
-enum class Place(val label: String, val about: String) {
-    HOME("At home", "A pair of dumbbells and a sturdy bench or chair"),
-    GYM("At a gym", "Barbells, machines and cables"),
+enum class Place(val label: String, val about: String, val short: String) {
+    HOME("At home with dumbbells", "A pair of dumbbells and a sturdy bench or chair", "Home, dumbbells"),
+    BODY("At home without dumbbells", "Only your body weight, a sturdy chair and a step", "Home, body weight"),
+    GYM("At a gym", "Barbells, machines and cables", "Gym"),
 }
 
 /** One exercise of a workout. It is measured in [reps], or in [seconds] if that is not 0. [added] marks the user's own pick. */
