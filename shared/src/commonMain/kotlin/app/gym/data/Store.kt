@@ -186,7 +186,8 @@ class Store(path: String) {
             for (row in rows) {
                 latest = maxOf(latest, row.updated)
                 val mine = rows("SELECT updated FROM unsent WHERE kind = ? AND id = ?", row.kind, row.id) { it.getLong(0) }.firstOrNull()
-                if (mine != null && mine >= row.updated) continue
+                // With the same time the backup wins. That is how its settings beat those of a phone that just signed in.
+                if (mine != null && mine > row.updated) continue
                 // What a newer version of the app wrote may be unreadable here. It stays safe in the backup.
                 val new = try {
                     row.data?.let { understand(row.kind, it) }
