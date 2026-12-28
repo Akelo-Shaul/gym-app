@@ -3,10 +3,12 @@
 
 It shows that the app installs, draws and remembers. The speed in an emulator says nothing about a phone.
 """
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 APP = "app.gym.preview"
@@ -133,4 +135,51 @@ picture("7-sign-in")
 print(answer[0])
 if answer[0].startswith("No connection"):
     fail("The app can't reach the server")
+
+# Google sign-in needs a Google account, which an emulator doesn't have. So this only shows that the server allows it
+# and that Google's window or an explanation comes up.
+cloud = (Path(__file__).parent.parent / "shared/src/commonMain/kotlin/app/gym/data/Cloud.kt").read_text()
+url, key = (re.search(f'const val {name} = "(.+?)"', cloud)[1] for name in ("URL", "KEY"))
+with urllib.request.urlopen(urllib.request.Request(f"{url}/auth/v1/settings", headers={"apikey": key})) as answer:
+    providers = json.load(answer)["external"]
+print("Turned on:", [name for name, on in providers.items() if on is True])
+if not providers["google"]:
+    fail("Google is not turned on in Supabase")
+tap("Continue with Google")
+time.sleep(12)
+picture("8-google")
+print("After Google:", list(places()))
+print(adb("shell", "logcat -d -v brief | grep -iE 'Google  *\\(|credential|identity.googleid' | tail -40 || true"))
+if not adb("shell", f"pidof {APP} || true").strip():
+    fail("The app closed itself")
+
+# The same app with Firebase and RevenueCat in it, but with keys that belong to nobody. It has to start and to explain itself.
+if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
+    adb("logcat", "-c")
+    adb("install", "-r", sys.argv[3])
+    adb("shell", "am", "force-stop", APP)
+    start()
+    wait("Train")
+    for _ in range(4):
+        if "Yes, that's fine" in places() or "Yes, that&#39;s fine" in places():
+            break
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+        time.sleep(1)
+    picture("9-reports")
+    tap("No")
+    adb("shell", "input", "swipe", "500", "700", "500", "2000", "300")
+    tap("Settings")
+    for _ in range(6):
+        if "See what Premium adds" in places():
+            break
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+        time.sleep(1)
+    tap("See what Premium adds")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
+    wait("Try again")
+    picture("10-shop")
+    if not adb("shell", f"pidof {APP} || true").strip():
+        fail("The app closed itself")
+    print(adb("shell", "logcat -d -v brief | grep -E 'Purchases|FirebaseApp|FirebaseCrashlytics|FA  *\\(|FA-SVC' | tail -20 || true"))
 print("Everything worked")

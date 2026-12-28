@@ -69,8 +69,12 @@ class AppModel(
     val units get() = Units(settings.pounds)
     val plan: Plan? get() = PLANS.find { it.id == settings.planId }
 
-    /** Replace this with the subscription service once it is connected. Nothing else decides what is paid for. */
-    val premium get() = settings.testPremium
+    /** Null in an app without a shop, where a switch in the settings stands in for it. */
+    var paid by mutableStateOf<Paid?>(null)
+        private set
+
+    /** Nothing else decides what is paid for. */
+    val premium get() = paid?.let { it == Paid.YES } ?: settings.testPremium
 
     /** Oldest first. */
     val finished: List<Session> get() = sessions.filter { it.finished != null }
@@ -107,6 +111,11 @@ class AppModel(
         settings = settings.what()
         val new = settings
         write { save(new) }
+    }
+
+    fun paid(now: Paid) {
+        paid = now
+        if (now == Paid.YES && !settings.wasPremium) change { copy(wasPremium = true) }
     }
 
     fun setTestPremium(on: Boolean) = change { copy(testPremium = on, wasPremium = wasPremium || on) }

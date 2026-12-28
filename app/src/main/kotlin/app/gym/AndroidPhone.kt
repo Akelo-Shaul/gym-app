@@ -54,8 +54,12 @@ class AndroidPhone(private val context: Context) : Phone {
     @Composable
     override fun google(): (suspend () -> GoogleToken?)? {
         val activity = LocalContext.current
-        return if (GOOGLE_CLIENT.isEmpty()) null else ({ askGoogle(activity) })
+        return { askGoogle(activity) }
     }
+
+    override val shop by lazy { RevenueCatShop.of(context) }
+
+    override val reports by lazy { FirebaseReports.of(context) }
 
     override suspend fun downloadedBytes() = withContext(Dispatchers.IO) { files.downloadedBytes() }
 

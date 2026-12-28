@@ -1,6 +1,14 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
+    alias(libs.plugins.google.services) apply false
+    alias(libs.plugins.crashlytics) apply false
+}
+
+// The file comes from the Firebase console. Without it the app builds the same, but sends no reports.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {
@@ -12,6 +20,7 @@ android {
         minSdk = 31
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        buildConfigField("String", "SHOP_KEY", "\"${providers.gradleProperty("shopKey").get()}\"")
         versionName = "0.2.$versionCode"
     }
     signingConfigs {
@@ -31,7 +40,10 @@ android {
             signingConfig = signingConfigs["test"]
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     androidResources { noCompress += "bin" }
 }
 
@@ -44,4 +56,8 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play)
     implementation(libs.googleid)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.revenuecat)
 }

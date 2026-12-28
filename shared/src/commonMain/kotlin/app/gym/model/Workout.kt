@@ -11,6 +11,8 @@ data class Settings(
     val pounds: Boolean = false,
     val female: Boolean = false,
     val wasPremium: Boolean = false,
+    /** Whether crash reports and counts may be sent. Null until the user has answered. */
+    val reports: Boolean? = null,
     /** Stands in for a subscription until Google Play is connected. */
     val testPremium: Boolean = false,
 )

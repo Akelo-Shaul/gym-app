@@ -50,8 +50,8 @@ class ExerciseFiles(private val context: Context) {
 
     private companion object {
         /**
-         * One fixed version of the library, on GitHub. This is for test versions only: before the launch, copy the data folder
-         * to our own Cloudflare R2 storage and put its address here.
+         * One fixed version of the library, on GitHub. This is for test versions only: before the launch, run the workflow
+         * "Upload the 3D exercises", which copies it to our own Cloudflare R2 storage and prints the address to put here.
          */
         const val SOURCE = "https://raw.githubusercontent.com/cihataykas/talktofit-3d-exercises/bb23e63eb1ffb52d192842584e12abadb783ffe4/data"
     }

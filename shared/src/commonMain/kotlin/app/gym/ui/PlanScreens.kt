@@ -39,6 +39,7 @@ import app.gym.model.target
 @Composable
 fun HomeScreen() {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
+    val reports = LocalUi.current.phone.reports
     val plan = model.plan ?: return
     ScrollPage(null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -51,6 +52,11 @@ fun HomeScreen() {
                 Heading(running.title)
                 BigButton("Continue") { nav.open(Screen.Train) }
             }
+        }
+        if (model.paid == Paid.FAILED) Card(color = Tile) {
+            Heading("Your Premium plan has stopped")
+            Body("The payment didn't go through. Premium comes back as soon as it is paid. Everything you logged is still here.", color = Ink, size = 15)
+            ManageButton("Fix the payment")
         }
         val next = model.nextWorkout(plan)
         Card(onClick = { nav.open(Screen.WorkoutDetail(next.key)) }) {
@@ -75,6 +81,12 @@ fun HomeScreen() {
         Heading(if (others.size == 1) "Also in this plan" else "The rest of this plan")
         for (workout in others) WorkoutRow(workout) { nav.open(Screen.WorkoutDetail(workout.key)) }
         QuietButton("Change plan") { nav.tab = Tab.PLANS }
+        if (reports != null && model.settings.reports == null) Card(color = Tile) {
+            Heading("Help make the app better?")
+            Body("With your permission, the app sends crash reports and counts steps like “finished a workout”. It never sends your email, your plan or what you lift.", color = Ink, size = 15)
+            QuietButton("Yes, that's fine") { model.change { copy(reports = true) } }
+            QuietButton("No") { model.change { copy(reports = false) } }
+        }
     }
 }
 

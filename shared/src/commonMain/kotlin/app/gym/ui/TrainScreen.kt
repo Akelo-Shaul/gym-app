@@ -79,7 +79,10 @@ fun TrainScreen() {
     val finish = {
         val done = model.finish(session)
         nav.home()
-        if (done != null) nav.open(Screen.SessionDetail(done.id, justDone = true))
+        if (done != null) {
+            ui.count(Step.WORKOUT_DONE)
+            nav.open(Screen.SessionDetail(done.id, justDone = true))
+        }
     }
     val left = session.sets.count { !it.done }
     if (asking) SureDialog("Finish now?", if (left == 1) "1 set is not ticked, so it won't be saved." else "$left sets are not ticked, so they won't be saved.", "Finish", { asking = false }, Ink, finish)

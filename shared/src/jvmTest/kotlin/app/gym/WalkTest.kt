@@ -34,9 +34,14 @@ import app.gym.ui.Account
 import app.gym.ui.App
 import app.gym.ui.AppModel
 import app.gym.ui.Nav
+import app.gym.ui.Offer
+import app.gym.ui.Paid
 import app.gym.ui.Phone
 import app.gym.ui.Picture
+import app.gym.ui.Reports
 import app.gym.ui.Screen
+import app.gym.ui.Shop
+import app.gym.ui.Step
 import app.gym.ui.Tab
 import app.gym.ui.Ui
 import app.gym.ui.Why
@@ -70,9 +75,37 @@ private object NoPhone : Phone {
 
     @Composable
     override fun google(): (suspend () -> GoogleToken?)? = null
+    override var shop: Shop? = null
+    val sent = mutableListOf<String>()
+    override val reports = object : Reports {
+        override fun allow(yes: Boolean) { sent += "allowed $yes" }
+        override fun count(step: Step) { sent += step.name }
+    }
+
     override suspend fun downloadedBytes() = 12_300_000L
     override suspend fun clearDownloads() = Unit
     override val licenses = listOf("3D exercises" to "MIT License")
+}
+
+/** Sells to everyone who is [willing], once it is [open]. */
+private class FakeShop : Shop {
+    var tell: (Paid) -> Unit = {}
+    var user: String? = null
+    var open = false
+    var willing = false
+
+    override fun listen(onChange: (Paid) -> Unit) {
+        tell = onChange
+        tell(Paid.NO)
+    }
+
+    override suspend fun user(id: String?) { user = id }
+    override suspend fun offers() = if (open) listOf(Offer("a", true, "KES 3,900", 7), Offer("b", false, "KES 650", 0)) else error("No connection")
+
+    @Composable
+    override fun buyer(): suspend (Offer) -> Boolean = { if (willing) tell(Paid.YES); willing }
+    override suspend fun restore() = false
+    override suspend fun manage() = error("No Play Store")
 }
 
 /** Uses the app like a person does and leaves a picture of each screen in build/screens. */
@@ -161,6 +194,64 @@ class WalkTest {
         tap("Done")
         shot("09-home")
         assertEquals(1, ui.model.finished.size)
+    }
+
+    @Test
+    fun nothingIsSentWithoutPermission() = walk(before = ::choosePlan) { ui ->
+        NoPhone.sent.clear()
+        val look = { ui.nav.open(Screen.Paywall(Why.OWN)); waitForIdle(); ui.nav.back(); waitForIdle() }
+        look()
+        onNodeWithText("Yes, that's fine").performScrollTo()
+        shot("63-reports")
+        assertEquals(emptyList(), NoPhone.sent - "allowed false")
+        onNodeWithText("Yes, that's fine").performClick()
+        waitForIdle()
+        look()
+        ui.model.change { copy(reports = false) }
+        waitForIdle()
+        look()
+        assertEquals(listOf("allowed true", "SAW_PRICES", "allowed false"), NoPhone.sent.dropWhile { it == "allowed false" })
+    }
+
+    @Test
+    fun subscribing() {
+        val shop = FakeShop()
+        NoPhone.shop = shop
+        try {
+            walk(before = ::choosePlan) { ui ->
+                // The switch for testing means nothing once there is a shop.
+                ui.model.setTestPremium(true)
+                waitForIdle()
+                assertEquals(false, ui.model.premium)
+                ui.nav.open(Screen.Paywall(Why.PLAN))
+                waitForIdle()
+                shot("64-no-prices")
+                shop.open = true
+                tap("Try again")
+                waitForIdle()
+                shot("65-prices")
+                tap("Start my free 7 days")
+                waitForIdle()
+                assertIs<Screen.Paywall>(ui.nav.stack.last(), "Closing the window of the store changes nothing")
+                assertEquals(false, ui.model.premium)
+                shop.willing = true
+                tap("Start my free 7 days")
+                waitForIdle()
+                assertTrue(ui.model.premium && ui.nav.stack.isEmpty())
+                ui.nav.open(Screen.SettingsPage)
+                waitForIdle()
+                onNodeWithText("Change or cancel my plan").performScrollTo().performClick()
+                shot("66-subscribed")
+                ui.nav.back()
+                shop.tell(Paid.FAILED)
+                waitForIdle()
+                shot("67-payment-failed")
+                assertEquals(false, ui.model.premium)
+                assertTrue(ui.model.settings.wasPremium)
+            }
+        } finally {
+            NoPhone.shop = null
+        }
     }
 
     @Test
