@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Installs the app on a running emulator, opens some exercises, and runs the speed test once.
+"""Installs the app on a running emulator and does a first workout: the questions, the 3D, a logged set, a download and a restart.
 
-It shows that the app installs, draws and finishes. The speed in an emulator says nothing about a phone.
+It shows that the app installs, draws and remembers. The speed in an emulator says nothing about a phone.
 """
 import re
 import subprocess
@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-APP = "app.gym.test3d"
+APP = "app.gym.preview"
 OUT = Path(sys.argv[2])
 
 
@@ -18,58 +18,96 @@ def adb(*args, binary=False):
     return done.stdout if binary else done.stdout.decode(errors="replace")
 
 
-def texts():
-    for _ in range(5):
+def places():
+    """Where every text and description on the screen is."""
+    for _ in range(6):
         adb("shell", "uiautomator dump /sdcard/ui.xml || true")
-        xml = adb("shell", "cat /sdcard/ui.xml || true")
-        found = re.findall(r'<node [^>]*?text="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+        found = {}
+        for node in re.findall(r"<node [^>]*>", adb("shell", "cat /sdcard/ui.xml || true")):
+            box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+            for text in re.findall(r' (?:text|content-desc)="([^"]+)"', node):
+                a, b, c, d = map(int, box.groups())
+                found.setdefault(text, ((a + c) // 2, (b + d) // 2))
         if found:
-            return {t: ((int(a) + int(c)) // 2, (int(b) + int(d)) // 2) for t, a, b, c, d in found}
+            return found
         time.sleep(3)
-    sys.exit("Could not read the screen")
+    fail("Could not read the screen")
+
+
+def fail(why):
+    picture("failed")
+    (OUT / "log.txt").write_text(adb("logcat", "-d", "-t", "3000"))
+    sys.exit(f"{why}\n{adb('logcat', '-d', '-b', 'crash')}")
+
+
+def wait(text, seconds=60):
+    """An emulator is slow, so this looks again until the text is there."""
+    end = time.time() + seconds
+    while text not in (seen := places()):
+        if not adb("shell", f"pidof {APP} || true").strip():
+            fail("The app closed itself")
+        if time.time() > end:
+            fail(f'"{text}" is not on the screen, only {list(seen)}')
+        time.sleep(1)
+    return seen[text]
 
 
 def tap(text):
-    places = texts()
-    if text not in places:
-        sys.exit(f'"{text}" is not on the screen, only {list(places)}')
-    adb("shell", "input", "tap", *map(str, places[text]))
+    adb("shell", "input", "tap", *map(str, wait(text)))
+    time.sleep(1)
 
 
 def picture(name):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True))
 
 
-def alive():
-    if not adb("shell", f"pidof {APP} || true").strip():
-        sys.exit("The app closed itself:\n" + adb("logcat", "-d", "-b", "crash"))
+def start():
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/app.gym.MainActivity")
 
 
 OUT.mkdir(parents=True, exist_ok=True)
 adb("install", "-r", sys.argv[1])
-adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-time.sleep(5)
-picture("home")
-for name in ("Bodyweight Squat", "Barbell Bench Press", "Lat Pulldown"):
-    tap(name)
-    time.sleep(12)
-    picture(name.lower().replace(" ", "-"))
-    alive()
-    adb("shell", "input", "keyevent", "BACK")
-    time.sleep(2)
-tap("Run speed test")
-time.sleep(30)
-picture("speed-test")
-for _ in range(40):
-    time.sleep(10)
-    alive()
-    if "Share result" in (seen := texts()):
-        picture("results")
-        print("\n".join(seen))
-        break
-    if any(t.startswith("The speed test") and "plays all" not in t for t in seen):
-        picture("failed")
-        sys.exit("\n".join(seen))
-else:
-    picture("failed")
-    sys.exit("The speed test did not finish")
+start()
+wait("Get my plan")
+time.sleep(12)
+picture("1-welcome")
+tap("Get my plan")
+tap("Get stronger")
+tap("New to it")
+tap("At a gym")
+tap("See the first workout")
+wait("Start workout")
+time.sleep(3)
+picture("2-workout")
+tap("Barbell Squat")
+time.sleep(12)
+tap("Knees cave in")
+time.sleep(8)
+picture("3-exercise")
+adb("shell", "input", "keyevent", "BACK")
+tap("Start workout")
+tap("Mark as done")
+wait("Rest")
+picture("4-training")
+
+# What was logged has to survive a crash.
+adb("shell", "am", "force-stop", APP)
+start()
+tap("Continue")
+wait("Done")
+wait("1 of 9 sets done")
+picture("5-after-restart")
+adb("shell", "input", "keyevent", "BACK")
+
+# An exercise that isn't built in
+tap("Exercises")
+tap("Search 680 exercises")
+adb("shell", "input", "text", "zottman")
+time.sleep(2)
+adb("shell", "input", "keyevent", "BACK")
+tap("Zottman Curl")
+time.sleep(25)
+picture("6-downloaded")
+if "Try again" in places():
+    fail("The download did not work")
+print("Everything worked")

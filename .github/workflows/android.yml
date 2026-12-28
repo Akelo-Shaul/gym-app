@@ -1,4 +1,4 @@
-# Builds the 3D test app, puts the installable file on the "3d-test" release, and tries it in an emulator.
+# Tests and builds the app, puts the installable file on the "app-preview" release, and tries it in an emulator.
 name: Android
 
 on:
@@ -12,7 +12,29 @@ concurrency:
 permissions:
   contents: write # for the release
 
+env:
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Test
+        run: ./gradlew --no-daemon :shared:jvmTest
+      - name: Keep the pictures of the screens
+        if: always()
+        run: |
+          cd shared/build/screens
+          zip -q screens.zip *.png
+          gh release upload app-preview screens.zip --clobber --repo "$GITHUB_REPOSITORY"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -23,18 +45,14 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Test and build
-        run: |
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
-          mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/gym-3d-test.apk
+      - name: Build
+        run: ./gradlew --no-daemon :app:lintRelease :app:assembleRelease
       - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view 3d-test >/dev/null 2>&1 || gh release create 3d-test --prerelease --target "$GITHUB_SHA" \
-            --title "3D test app" --notes "Test build for Android 12 or newer. It only checks how smoothly the 3D exercises run."
-          gh release upload 3d-test out/gym-3d-test.apk --clobber
+          cp app/build/outputs/apk/release/app-release.apk gym-app.apk
+          gh release view app-preview >/dev/null 2>&1 || gh release create app-preview --prerelease --target "$GITHUB_SHA" \
+            --title "Gym App preview" --notes "The newest test build, for Android 12 or newer, with pictures of its screens. Not for the store."
+          gh release upload app-preview gym-app.apk --clobber
 
   # Apart from the build, because the graphics of an emulator can fail where a phone is fine.
   emulator:
@@ -44,9 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Get the app
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download 3d-test --pattern '*.apk' --dir out
+        run: gh release download app-preview --pattern '*.apk' --dir out
       - name: Allow the emulator to use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -60,9 +76,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 tools/emulator_check.py out/gym-3d-test.apk out/screenshots
+          script: python3 tools/emulator_check.py out/gym-app.apk out/screenshots
       - name: Keep the screenshots
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload 3d-test out/screenshots/*.png --clobber
+        run: |
+          zip -qj out/emulator.zip out/screenshots/*
+          gh release upload app-preview out/emulator.zip --clobber
