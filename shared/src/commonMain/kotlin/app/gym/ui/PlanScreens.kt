@@ -106,7 +106,7 @@ fun PlansScreen() {
         Pills { for (g in Goal.entries) Pill(g.label, g == goal) { goal = g } }
         Pills { for (p in Place.entries) Pill(p.short, p == place) { place = p } }
         Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
-            Body(goal.about)
+            if (place != Place.BODY) Body(goal.about)
             for (plan in PLANS.filter { it.goal == goal && it.place == place }) Card(onClick = { nav.open(Screen.PlanDetail(plan.id)) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Heading(plan.name, Modifier.weight(1f))
@@ -214,7 +214,7 @@ fun WorkoutScreen(key: String) {
                 val locked = model.locked(workout)
                 if (locked > 0) QuietButton("Unlock $locked more with Premium") { nav.open(Screen.Paywall(Why.MORE)) }
                 else QuietButton("Add exercise") { nav.open(if (model.mayAdd(workout)) Screen.PickExercise(key) else Screen.Paywall(Why.MORE)) }
-                if (!model.premium) Body(if (model.mayAdd(workout)) FREE_NOTE else "$FREE_NOTE $SWAP_NOTE", size = 14)
+                if (!model.premium) Body(if (model.mayAdd(workout)) FREE_NOTE else "$FREE_NOTE To train a different one, tap Edit, then Swap.", size = 14)
             }
             if (editing && model.isEdited(workout)) QuietButton("Back to the original workout") { model.resetWorkout(workout) }
             if (editing && workout.plan == null) {
