@@ -38,16 +38,16 @@ import app.gym.model.Equipment
 import app.gym.model.Exercise
 import app.gym.model.search
 
-/** All exercises. With [target] a tap leads to adding one to that workout. */
+/** All exercises. With [target] a tap leads to adding one to that workout, or to swapping it for the one at [place]. */
 @Composable
-fun LibraryScreen(target: String? = null) {
+fun LibraryScreen(target: String? = null, place: Int? = null) {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
     var query by rememberSaveable { mutableStateOf("") }
     var muscle by rememberSaveable { mutableStateOf<String?>(null) }
     var equipment by rememberSaveable { mutableStateOf<Equipment?>(null) }
     val found = remember(query, muscle, equipment) { model.catalog.all.search(query, muscle, equipment) }
     Column(Modifier.fillMaxSize()) {
-        if (target != null) TopBar(nav::back, "Add exercise") else Title("Exercises", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp))
+        if (target != null) TopBar(nav::back, if (place == null) "Add exercise" else "Swap exercise") else Title("Exercises", Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp))
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 20.dp), placeholder = { Text("Search ${model.catalog.all.size} exercises") },
             leadingIcon = { Icon(Icons.Search, null) }, singleLine = true, shape = RoundedCornerShape(14.dp),
@@ -58,14 +58,14 @@ fun LibraryScreen(target: String? = null) {
         Pills(Modifier.padding(vertical = 8.dp)) { for (e in Equipment.entries) Pill(e.label, e == equipment) { equipment = e.takeIf { it != equipment } } }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             if (found.isEmpty()) item { Body("Nothing matches. Try fewer words, or tap a filter again to turn it off.", Modifier.padding(vertical = 24.dp)) }
-            items(found, { it.id }) { ExerciseRow(it, "${it.mainMuscles} · ${it.equipment.label}", onClick = { nav.open(Screen.ExerciseDetail(it.id, target)) }) }
+            items(found, { it.id }) { ExerciseRow(it, "${it.mainMuscles} · ${it.equipment.label}", onClick = { nav.open(Screen.ExerciseDetail(it.id, target, place)) }) }
         }
     }
 }
 
 /** One exercise in 3D, with its muscles, its mistakes and what to do instead. */
 @Composable
-fun ExerciseScreen(id: String, target: String?) {
+fun ExerciseScreen(id: String, target: String?, place: Int? = null) {
     val ui = LocalUi.current
     val (model, nav) = ui.model to ui.nav
     val exercise = model.catalog[id]
@@ -82,7 +82,7 @@ fun ExerciseScreen(id: String, target: String?) {
         val workout = model.workout(key)
         when {
             workout == null -> nav.back()
-            !model.add(workout, id) -> nav.open(Screen.Paywall(Why.PICKS))
+            !model.add(workout, id, place) -> nav.open(Screen.Paywall(Why.MORE))
             // Back to the workout, past the list this came from
             target != null -> { nav.back(); nav.back() }
             else -> { nav.back(); nav.open(Screen.WorkoutDetail(key)) }
@@ -131,8 +131,7 @@ fun ExerciseScreen(id: String, target: String?) {
                 exercise.muscles.forEachIndexed { i, m -> Pill(m.name, muscle == i + 1, color = Coral) { muscle = if (muscle == i + 1) 0 else i + 1 } }
             }
             Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
-                BigButton(if (target == null) "Add to a workout" else "Add to this workout") { if (target == null) choosing = true else add(target) }
-                if (!model.premium) Body(picksLeft(model.picks.size), size = 14)
+                BigButton(if (target == null) "Add to a workout" else if (place == null) "Add to this workout" else "Swap to this exercise") { if (target == null) choosing = true else add(target) }
             }
         }
     }

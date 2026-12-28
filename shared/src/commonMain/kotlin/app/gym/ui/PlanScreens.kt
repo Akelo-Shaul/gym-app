@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gym.data.PLANS
-import app.gym.model.FREE_PICKS
+import app.gym.model.FREE_EXERCISES
 import app.gym.model.Goal
 import app.gym.model.Item
 import app.gym.model.Place
@@ -57,8 +57,8 @@ fun HomeScreen() {
             Body("Next in ${plan.name}")
             Title(next.name)
             next.week?.let { Body("Week ${next.weekIndex + 1} of ${plan.weeks.size}: ${it.name}") }
-            for (item in next.items.take(6)) {
-                val locked = model.isLocked(item)
+            next.items.take(6).forEachIndexed { i, item ->
+                val locked = model.isLocked(next, i)
                 Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Text(model.catalog[item.exercise].name, Modifier.weight(1f), if (locked) Quiet else Ink, fontSize = 16.sp)
                     if (locked) Icon(Icons.Lock, "Locked", tint = Quiet) else Body(item.inWeek(next.week).target(), size = 15)
@@ -83,7 +83,9 @@ private fun WorkoutRow(workout: Workout, onClick: () -> Unit) = Card(onClick = o
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(workout.name, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Body(if (workout.items.size == 1) "1 exercise" else "${workout.items.size} exercises", size = 15)
+            val locked = LocalUi.current.model.locked(workout)
+            val open = workout.items.size - locked
+            Body((if (open == 1) "1 exercise" else "$open exercises") + if (locked > 0) ", $locked more with Premium" else "", size = 15)
         }
         Icon(Icons.Next, null, tint = Quiet)
     }
@@ -159,9 +161,12 @@ fun PlanScreen(id: String) {
         for (day in plan.days.indices) {
             val workout = model.workout(plan, day)
             Heading(workout.name, Modifier.padding(top = 8.dp))
-            for (item in workout.items) {
+            workout.items.forEachIndexed { i, item ->
                 val exercise = model.catalog[item.exercise]
-                ExerciseRow(exercise, item.target(), onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) })
+                val locked = model.isLocked(workout, i)
+                ExerciseRow(exercise, if (locked) "With Premium" else item.target(), onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) }) {
+                    if (locked) Icon(Icons.Lock, null, tint = Quiet)
+                }
             }
             if (model.mayUse(plan)) QuietButton("Open ${workout.name}") { nav.open(Screen.WorkoutDetail(workout.key)) }
         }
@@ -193,23 +198,21 @@ fun WorkoutScreen(key: String) {
             workout.plan?.let { Body(it.name) }
             Title(workout.name)
             workout.week?.let { Body("Week ${workout.weekIndex + 1}: ${it.name}") }
-            if (model.picks.size > model.openPicks.size && workout.items.any(model::isLocked)) Card(color = Tile) {
-                Body("Your free account keeps $FREE_PICKS added exercises open. The others are locked, not deleted.", color = Ink, size = 15)
-                QuietButton("Choose which $FREE_PICKS stay open") { nav.open(Screen.ChoosePicks) }
-            }
             workout.items.forEachIndexed { i, item ->
                 if (editing) EditRow(workout, i) else {
                     val exercise = model.catalog[item.exercise]
-                    val locked = model.isLocked(item)
-                    ExerciseRow(exercise, if (locked) "Locked" else item.inWeek(workout.week).target(), onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) }) {
+                    val locked = model.isLocked(workout, i)
+                    ExerciseRow(exercise, if (locked) "With Premium" else item.inWeek(workout.week).target(), onClick = { nav.open(Screen.ExerciseDetail(exercise.id)) }) {
                         if (locked) Icon(Icons.Lock, null, tint = Quiet) else if (item.added) Badge("Added")
                     }
                 }
             }
             if (workout.items.isEmpty()) Body("Nothing here yet. Add your first exercise.")
             if (usable) {
-                QuietButton("Add exercise") { nav.open(Screen.PickExercise(key)) }
-                if (!model.premium && workout.plan != null) Body(picksLeft(model.picks.size), size = 14)
+                val locked = model.locked(workout)
+                if (locked > 0) QuietButton("Unlock $locked more with Premium") { nav.open(Screen.Paywall(Why.MORE)) }
+                else QuietButton("Add exercise") { nav.open(if (model.mayAdd(workout)) Screen.PickExercise(key) else Screen.Paywall(Why.MORE)) }
+                if (!model.premium) Body(if (model.mayAdd(workout)) FREE_NOTE else "$FREE_NOTE $SWAP_NOTE", size = 14)
             }
             if (editing && model.isEdited(workout)) QuietButton("Back to the original workout") { model.resetWorkout(workout) }
             if (editing && workout.plan == null) {
@@ -234,15 +237,12 @@ fun WorkoutScreen(key: String) {
     }
 }
 
-fun picksLeft(used: Int) = when (val left = (FREE_PICKS - used).coerceAtLeast(0)) {
-    0 -> "All $FREE_PICKS free exercises are added. Remove one to swap it for another."
-    1 -> "1 of $FREE_PICKS free exercises left to add."
-    else -> "$left of $FREE_PICKS free exercises left to add."
-}
+const val FREE_NOTE = "A free workout has up to $FREE_EXERCISES exercises."
+const val SWAP_NOTE = "To train a different one, open the workout, tap Edit, then Swap."
 
 @Composable
 private fun EditRow(workout: Workout, index: Int) {
-    val model = LocalUi.current.model
+    val (model, nav) = LocalUi.current.let { it.model to it.nav }
     val items = workout.items
     val item = items[index]
     val change = { new: Item -> model.setItems(workout, items.toMutableList().also { it[index] = new }) }
@@ -254,7 +254,10 @@ private fun EditRow(workout: Workout, index: Int) {
             IconButton({ move(index + 1) }, enabled = index < items.lastIndex) { Icon(Icons.Down, "Move down", tint = if (index < items.lastIndex) Ink else Line) }
             IconButton({ model.setItems(workout, items.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Trash, "Remove", tint = Coral) }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        if (model.isLocked(workout, index)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Lock, null, tint = Quiet)
+            Body("Opens with Premium, or when you move it into the first $FREE_EXERCISES.", size = 14)
+        } else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Stepper("Sets", "${item.sets}", { change(item.copy(sets = (item.sets - 1).coerceAtLeast(1))) }) { change(item.copy(sets = (item.sets + 1).coerceAtMost(12))) }
             if (item.seconds > 0) {
                 val step = if (item.seconds >= 120) 60 else 5
@@ -264,6 +267,7 @@ private fun EditRow(workout: Workout, index: Int) {
                 Stepper("Reps", "${item.reps}", { change(item.copy(reps = (item.reps - 1).coerceAtLeast(1))) }) { change(item.copy(reps = (item.reps + 1).coerceAtMost(100))) }
             }
         }
+        if (!model.isLocked(workout, index)) QuietButton("Swap") { nav.open(Screen.PickExercise(workout.key, index)) }
     }
 }
 
@@ -293,22 +297,3 @@ fun SureDialog(title: String, text: String, action: String, onClose: () -> Unit,
     confirmButton = { TextButton({ onClose(); onDone() }) { Text(action, color = color) } },
     dismissButton = { TextButton(onClose) { Text("Cancel") } },
 )
-
-/** After a subscription: which three added exercises stay open. */
-@Composable
-fun ChoosePicksScreen() {
-    val (model, nav) = LocalUi.current.let { it.model to it.nav }
-    val open = model.openPicks
-    ScrollPage("Choose $FREE_PICKS exercises", nav::back) {
-        Body("These stay open on a free account. The others are kept and open again with Premium.")
-        for (id in model.picks) {
-            val chosen = id in open
-            ExerciseRow(model.catalog[id], if (chosen) "Open" else "Locked", onClick = {
-                // Choosing a fourth drops the one that was chosen first.
-                if (!chosen) model.change { copy(openPicks = (open + id).takeLast(FREE_PICKS)) }
-            }) { Icon(if (chosen) Icons.Check else Icons.Lock, null, tint = if (chosen) Good else Quiet) }
-        }
-        BigButton("Done") { nav.back() }
-        QuietButton("Open all with Premium") { nav.open(Screen.Paywall(Why.PICKS)) }
-    }
-}

@@ -10,8 +10,6 @@ data class Settings(
     val planId: String? = null,
     val pounds: Boolean = false,
     val female: Boolean = false,
-    /** Which added exercises stay open after a subscription ends. Empty until the user chooses. */
-    val openPicks: List<String> = emptyList(),
     val wasPremium: Boolean = false,
     /** Stands in for a subscription until Google Play is connected. */
     val testPremium: Boolean = false,
@@ -41,18 +39,18 @@ data class Session(val id: String, val workout: String, val title: String, val s
 
 fun workoutKey(plan: Plan, day: Int) = "${plan.id}/$day"
 
-const val FREE_PICKS = 3
+/** How many exercises of each workout a free account can use. */
+const val FREE_EXERCISES = 3
 const val FREE_HISTORY_DAYS = 30
 private const val DAY_MS = 86_400_000L
 
-/** The exercises the user added to plans. One that is in two workouts counts once. */
-fun picks(edits: Map<String, List<Item>>): List<String> = edits.values.flatten().filter { it.added }.map { it.exercise }.distinct()
+/**
+ * The places of a workout that can be trained: the first [FREE_EXERCISES] on a free account.
+ * This is the whole rule. The screens and [mayAdd] follow whatever it returns.
+ */
+fun openPlaces(items: List<Item>, premium: Boolean): List<Int> = if (premium) items.indices.toList() else items.indices.take(FREE_EXERCISES)
 
-/** The added exercises that a free account can still use: the chosen ones first, then the oldest, up to [FREE_PICKS]. */
-fun openPicks(picks: List<String>, chosen: List<String>, premium: Boolean): List<String> =
-    if (premium) picks else (chosen.filter { it in picks } + picks).distinct().take(FREE_PICKS)
-
-fun mayAdd(exercise: String, picks: List<String>, premium: Boolean) = premium || exercise in picks || picks.size < FREE_PICKS
+fun mayAdd(item: Item, items: List<Item>, premium: Boolean) = items.size in openPlaces(items + item, premium)
 
 /** What a user can see of the past. Someone who once paid keeps all of it. */
 fun visibleHistory(finished: List<Session>, now: Long, unlimited: Boolean): List<Session> =

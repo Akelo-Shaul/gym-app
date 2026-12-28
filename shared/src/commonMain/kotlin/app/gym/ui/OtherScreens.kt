@@ -19,13 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.gym.model.FREE_PICKS
 import app.gym.model.plain
 import kotlinx.coroutines.launch
 
 /** What the user wanted when the subscription came up. */
 enum class Why(val title: String) {
-    PICKS("Add as many exercises as you like"),
+    MORE("Do the whole workout"),
     PLAN("Train with the premium programmes"),
     OWN("Build your own workouts"),
     CHARTS("See yourself get stronger"),
@@ -42,9 +41,9 @@ fun PaywallScreen(why: Why) {
     ScrollPage(null, nav::back) {
         PremiumBadge()
         Title(why.title, size = 38)
-        if (why == Why.PICKS) Body("You have added your $FREE_PICKS free exercises. You can also remove one of them to swap it for another.")
+        if (why == Why.MORE) Body("$FREE_NOTE $SWAP_NOTE")
         for (benefit in listOf(
-            "Unlimited exercises in every plan", "6 programmes that change from week to week", "Workouts you build yourself", "Charts for every exercise and your full history",
+            "Every exercise in every workout, and any you add", "6 programmes that change from week to week", "Workouts you build yourself", "Charts for every exercise and your full history",
         )) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Check, null, tint = Good)
             Body(benefit, color = Ink)

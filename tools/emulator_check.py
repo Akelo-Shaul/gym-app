@@ -95,7 +95,7 @@ adb("shell", "am", "force-stop", APP)
 start()
 tap("Continue")
 wait("Done")
-wait("1 of 12 sets done")
+wait("1 of 9 sets done")
 picture("5-after-restart")
 adb("shell", "input", "keyevent", "BACK")
 

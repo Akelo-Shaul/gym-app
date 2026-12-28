@@ -20,8 +20,7 @@ import app.gym.model.Week
 import app.gym.model.inWeek
 import app.gym.model.mayAdd
 import app.gym.model.nextDay
-import app.gym.model.openPicks
-import app.gym.model.picks
+import app.gym.model.openPlaces
 import app.gym.model.plannedSets
 import app.gym.model.visibleHistory
 import app.gym.model.workoutKey
@@ -145,24 +144,31 @@ class AppModel(
         write { deleteWorkout(id) }
     }
 
-    // The three free picks
+    // The free exercises of each workout
 
-    val picks: List<String> get() = picks(edits)
+    /** A workout that needs a subscription as a whole has no locked places of its own. */
+    private fun openPlaces(workout: Workout) = openPlaces(workout.items, premium || workout.premium)
 
-    /** The added exercises that work now. The others wait for a subscription. */
-    val openPicks: List<String> get() = openPicks(picks, settings.openPicks, premium)
+    fun isLocked(workout: Workout, place: Int) = place !in openPlaces(workout)
 
-    fun isLocked(item: Item) = item.added && item.exercise !in openPicks
+    fun locked(workout: Workout): Int = workout.items.size - openPlaces(workout).size
 
-    /** False if this needs a subscription. An exercise that comes with the plan never counts. */
-    fun add(workout: Workout, exercise: String): Boolean {
+    /** False if one more exercise needs a subscription. */
+    fun mayAdd(workout: Workout) = mayAdd(Item("", 1), workout.items, premium)
+
+    /** Adds an exercise at the end, or puts it in the [place] of another one. False if this needs a subscription. */
+    fun add(workout: Workout, exercise: String, place: Int? = null): Boolean {
         val own = workout.plan != null && workout.plan.days.none { day -> day.items.any { it.exercise == exercise } }
-        if (own && !mayAdd(exercise, picks, premium)) return false
         val item = when (catalog[exercise].log) {
             Log.TIME -> Item(exercise, 3, seconds = 30, rest = 60, added = own)
             Log.DISTANCE -> Item(exercise, 1, seconds = 600, rest = 60, added = own)
             else -> Item(exercise, 3, reps = 10, rest = 90, added = own)
         }
+        if (place != null && place in workout.items.indices) {
+            setItems(workout, workout.items.toMutableList().also { it[place] = item })
+            return true
+        }
+        if (!mayAdd(item, workout.items, premium)) return false
         setItems(workout, workout.items + item)
         return true
     }
@@ -171,7 +177,7 @@ class AppModel(
 
     fun mayStart(workout: Workout) = (premium || !workout.premium) && playable(workout).isNotEmpty()
 
-    private fun playable(workout: Workout) = workout.items.filterNot(::isLocked)
+    private fun playable(workout: Workout) = openPlaces(workout).map { workout.items[it] }
 
     fun start(workout: Workout) {
         if (running != null || !mayStart(workout)) return

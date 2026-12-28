@@ -121,35 +121,50 @@ class WalkTest {
 
     @Test
     fun aFourthExerciseAsksForPremium() = walk(before = ::choosePlan) { ui ->
-        for (name in listOf("Zottman Curl", "Pull Ups", "Arnold Press", "Cable Pec Fly")) {
-            ui.nav.home(Tab.EXERCISES)
+        val workout = { ui.model.workout(ui.model.plan!!, 0) }
+        val find = { name: String ->
             waitForIdle()
             onAllNodes(hasSetTextAction()).onFirst().performTextReplacement(name)
             waitForIdle()
-            if (name == "Pull Ups") shot("10-library")
+        }
+        val open = { name: String ->
             onAllNodes(hasText(name) and !hasSetTextAction()).onFirst().performClick()
-            if (name == "Pull Ups") {
-                onNodeWithText("Legs kick to help").performScrollTo().performClick()
-                shot("11-exercise")
-            }
-            onNodeWithText("Add to a workout").performScrollTo().performClick()
-            shot("12-add-to")
-            tap("Workout A")
             waitForIdle()
         }
-        assertEquals(3, ui.model.picks.size)
+        ui.nav.home(Tab.EXERCISES)
+        find("Pull Ups")
+        shot("10-library")
+        open("Pull Ups")
+        onNodeWithText("Legs kick to help").performScrollTo().performClick()
+        shot("11-exercise")
+        onNodeWithText("Add to a workout").performScrollTo().performClick()
+        shot("12-add-to")
+        tap("Workout A")
         assertIs<Screen.Paywall>(ui.nav.stack.last())
         shot("13-paywall")
+
+        // Swapping one of the three is free.
+        ui.nav.home()
+        ui.nav.open(Screen.WorkoutDetail(workout().key))
+        waitForIdle()
+        tap("Edit")
+        shot("14-edit-free")
+        onAllNodesWithText("Swap").onFirst().performScrollTo().performClick()
+        find("Zottman Curl")
+        open("Zottman Curl")
+        onNodeWithText("Swap to this exercise").performScrollTo().performClick()
+        shot("15-swapped")
+        assertEquals("Zottman Curl", catalog[workout().items.first().exercise].name)
+        assertEquals(1, ui.model.locked(workout()))
+
+        tap("Done")
+        tap("Unlock 1 more with Premium")
         onNodeWithText("Turn on Premium for testing").performScrollTo().performClick()
+        shot("16-unlocked")
+        assertEquals(0, ui.model.locked(workout()))
+        tap("Start workout")
         waitForIdle()
-        onNodeWithText("Add to a workout").performScrollTo().performClick()
-        tap("Workout A")
-        waitForIdle()
-        assertEquals(4, ui.model.picks.size)
-        ui.model.setTestPremium(false)
-        shot("14-locked")
-        ui.nav.open(Screen.ChoosePicks)
-        shot("15-choose-three")
+        assertEquals(4, ui.model.running!!.groups.size)
     }
 
     @Test
@@ -201,7 +216,7 @@ class WalkTest {
         val start = System.currentTimeMillis() - (3 * times) * day
         repeat(times) { i ->
             val time = start + 3 * i * day
-            val sets = plannedSets(plan.days[i % 2].items, emptyList(), false) { UUID.randomUUID().toString() }
+            val sets = plannedSets(plan.days[i % 2].items.take(3), emptyList(), false) { UUID.randomUUID().toString() }
             val weight = 50 + 2.5 * i - if (i == 4) 5.0 else 0.0
             store.saveSession(
                 Session(

@@ -55,14 +55,13 @@ sealed interface Screen {
     data class PlanDetail(val plan: String) : Screen
     data class WorkoutDetail(val key: String) : Screen
 
-    /** With [target] the exercise can be added to that workout. */
-    data class ExerciseDetail(val exercise: String, val target: String? = null) : Screen
-    data class PickExercise(val target: String) : Screen
+    /** With [target] the exercise can be added to that workout, or swapped for the one at [place]. */
+    data class ExerciseDetail(val exercise: String, val target: String? = null, val place: Int? = null) : Screen
+    data class PickExercise(val target: String, val place: Int? = null) : Screen
     data object Train : Screen
     data class SessionDetail(val session: String, val justDone: Boolean = false) : Screen
     data class ExerciseProgress(val exercise: String) : Screen
     data class Paywall(val why: Why) : Screen
-    data object ChoosePicks : Screen
     data object SettingsPage : Screen
     data object Licenses : Screen
 }
@@ -148,13 +147,12 @@ private fun Main(nav: Nav) {
 private fun Show(screen: Screen) = when (screen) {
     is Screen.PlanDetail -> PlanScreen(screen.plan)
     is Screen.WorkoutDetail -> WorkoutScreen(screen.key)
-    is Screen.ExerciseDetail -> ExerciseScreen(screen.exercise, screen.target)
-    is Screen.PickExercise -> LibraryScreen(screen.target)
+    is Screen.ExerciseDetail -> ExerciseScreen(screen.exercise, screen.target, screen.place)
+    is Screen.PickExercise -> LibraryScreen(screen.target, screen.place)
     Screen.Train -> TrainScreen()
     is Screen.SessionDetail -> SessionScreen(screen.session, screen.justDone)
     is Screen.ExerciseProgress -> ProgressScreen(screen.exercise)
     is Screen.Paywall -> PaywallScreen(screen.why)
-    Screen.ChoosePicks -> ChoosePicksScreen()
     Screen.SettingsPage -> SettingsScreen()
     Screen.Licenses -> LicensesScreen()
 }

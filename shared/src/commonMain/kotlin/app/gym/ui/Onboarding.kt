@@ -53,9 +53,12 @@ fun Onboarding() {
                     Body("Your plan")
                     Title(plan.name)
                     Body(plan.about)
-                    for (day in plan.days) Card {
-                        Heading(day.name)
-                        Body(day.items.joinToString { model.catalog[it.exercise].name }, size = 15)
+                    for (day in plan.days.indices) Card {
+                        val workout = model.workout(plan, day)
+                        val locked = model.locked(workout)
+                        Heading(workout.name)
+                        Body(workout.items.dropLast(locked).joinToString { model.catalog[it.exercise].name }, size = 15)
+                        if (locked > 0) Body("$locked more with Premium", size = 14)
                     }
                     Body("The plans give general training advice, not medical advice. If you have an injury or a health condition, ask a doctor first.", size = 14)
                 }

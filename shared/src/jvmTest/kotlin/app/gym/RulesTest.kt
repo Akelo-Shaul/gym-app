@@ -3,7 +3,7 @@ package app.gym
 import app.gym.data.Catalog
 import app.gym.data.PLANS
 import app.gym.data.Store
-import app.gym.model.FREE_PICKS
+import app.gym.model.FREE_EXERCISES
 import app.gym.model.Item
 import app.gym.model.Settings
 import app.gym.model.Units
@@ -75,7 +75,7 @@ class RulesTest {
         assertEquals(basics, model.plan)
         val kept = model.running!!.sets.first()
         assertEquals(first.copy(kg = 42.5, reps = 6, done = true), kept)
-        assertEquals(12, model.running!!.sets.size)
+        assertEquals(9, model.running!!.sets.size)
     }
 
     @Test
@@ -100,53 +100,61 @@ class RulesTest {
         assertEquals("Workout B", model.nextWorkout(basics).name)
     }
 
-    @Test
-    fun threeAddedExercisesAreFree() {
-        fun add(id: String, day: Int = 0) = model.add(model.workout(basics, day), id)
-        assertTrue(add("dumbbell-curl"))
-        assertTrue(add("push-up"))
-        // The same one in another workout, and one that is in the plan anyway, don't count.
-        assertTrue(add("push-up", day = 1))
-        assertTrue(add("barbell-deadlift"))
-        assertTrue(add("lat-pulldown"))
-        assertEquals(2, model.picks.size)
-        assertTrue(add("cable-rope-pushdown"))
-        assertFalse(add("dumbbell-lateral-raise"))
-        assertEquals(FREE_PICKS, model.picks.size)
+    private fun ids(items: List<Item>) = items.map { it.exercise }
 
-        // Swapping is free.
-        val workout = model.workout(basics, 0)
-        model.setItems(workout, workout.items.filter { it.exercise != "dumbbell-curl" })
-        assertTrue(add("dumbbell-lateral-raise"))
+    @Test
+    fun aFreeWorkoutHasThreeExercises() {
+        for (plan in PLANS.filter { !it.premium }) for (day in plan.days.indices) {
+            val workout = model.workout(plan, day)
+            assertEquals(workout.items.size - FREE_EXERCISES, model.locked(workout))
+            model.start(workout)
+            assertEquals(ids(plan.days[day].items.take(3)), model.running!!.groups.map { it.first().exercise })
+            model.finish(model.running!!)
+        }
+        assertFalse(model.add(model.workout(basics, 0), "push-up"))
+        assertFalse(model.mayStart(model.workout(programme, 0)))
+
+        // Swapping and moving are free.
+        assertTrue(model.add(model.workout(basics, 0), "push-up", place = 1))
+        assertEquals(listOf("barbell-squat", "push-up", "barbell-bent-over-row", "front-plank-on-elbows"), ids(model.workout(basics, 0).items))
+        val swapped = model.workout(basics, 0)
+        model.setItems(swapped, swapped.items.reversed())
         restart()
-        assertEquals(setOf("push-up", "cable-rope-pushdown", "dumbbell-lateral-raise"), model.picks.toSet())
+        model.start(model.workout(basics, 0))
+        assertEquals(listOf("front-plank-on-elbows", "barbell-bent-over-row", "push-up"), model.running!!.groups.map { it.first().exercise })
+    }
+
+    @Test
+    fun aShortWorkoutTakesNewExercisesUpToThree() {
+        fun workout() = model.workout(basics, 0)
+        model.setItems(workout(), workout().items.take(1))
+        assertTrue(model.add(workout(), "push-up"))
+        assertTrue(model.add(workout(), "pull-ups"))
+        assertFalse(model.add(workout(), "dumbbell-curl"))
+        assertEquals(listOf("barbell-squat", "push-up", "pull-ups"), ids(workout().items))
+        assertEquals(1, model.locked(model.workout(basics, 1)), "every workout has its own three")
     }
 
     @Test
     fun theEndOfASubscriptionLocksButDeletesNothing() {
         model.setTestPremium(true)
-        val more = listOf("dumbbell-curl", "push-up", "cable-rope-pushdown", "dumbbell-lateral-raise", "pull-ups")
-        for (id in more) assertTrue(model.add(model.workout(basics, 0), id))
-        val own = model.createWorkout("Mine", listOf(Item("push-up", 3, 10)))
+        for (id in listOf("dumbbell-curl", "push-up")) assertTrue(model.add(model.workout(basics, 0), id))
+        val own = model.createWorkout("Mine", List(5) { Item("push-up", 3, 10) })
+        assertTrue(model.mayStart(model.workout(own.id)!!))
         train()
+        assertEquals(6, model.finished.single().groups.size)
         clock.time += 90.days
-        assertEquals(5, model.openPicks.size)
 
         model.setTestPremium(false)
         restart()
-        assertEquals(more, model.picks)
-        assertEquals(more.take(3), model.openPicks)
-        model.change { copy(openPicks = listOf("pull-ups", "push-up")) }
-        assertEquals(listOf("pull-ups", "push-up", "dumbbell-curl"), model.openPicks)
+        assertEquals(6, model.workout(basics, 0).items.size)
+        assertEquals(3, model.locked(model.workout(basics, 0)))
         assertFalse(model.mayStart(model.workout(own.id)!!))
         assertFalse(model.mayStart(model.workout(programme, 0)))
         assertEquals(1, model.history.size, "someone who paid keeps seeing old logs")
 
-        model.start(model.workout(basics, 0))
-        assertEquals(7, model.running!!.groups.size, "4 of the plan and 3 open ones")
-
         model.setTestPremium(true)
-        assertEquals(5, model.openPicks.size)
+        assertEquals(0, model.locked(model.workout(basics, 0)))
         assertTrue(model.mayStart(model.workout(own.id)!!))
     }
 
@@ -179,6 +187,7 @@ class RulesTest {
 
     @Test
     fun aTimedSetTicksItselfAndItsRestBegins() {
+        model.setTestPremium(true)
         model.start(model.workout(basics, 0))
         val plank = model.running!!.sets.first { it.seconds != null }
         model.startTimer(plank)
@@ -206,12 +215,12 @@ class RulesTest {
     @Test
     fun deletingEverythingLeavesNothing() {
         model.change { copy(planId = basics.id) }
-        model.add(model.workout(basics, 0), "push-up")
+        model.add(model.workout(basics, 0), "push-up", place = 0)
         train()
         model.deleteEverything()
         restart()
         assertNull(model.plan)
-        assertTrue(model.finished.isEmpty() && model.picks.isEmpty())
+        assertTrue(model.finished.isEmpty() && !model.isEdited(model.workout(basics, 0)))
     }
 
     @Test
