@@ -62,11 +62,10 @@ jobs:
           gh release view app-preview >/dev/null 2>&1 || gh release create app-preview --prerelease --target "$GITHUB_SHA" \
             --title "Gym App preview" --notes "The newest test build, for Android 12 or newer, with pictures of its screens. Not for the store."
           gh release upload app-preview gym-app.apk --clobber
-      # Until the real file and key are there, made-up ones show that the app still builds and starts with these services in it.
-      - name: Build with Firebase and RevenueCat
-        if: hashFiles('app/google-services.json') == ''
+      # Until the real key is there, a made-up one shows that the app still builds and starts with RevenueCat in it.
+      - name: Build with RevenueCat
         run: |
-          python3 tools/fake_firebase.py > app/google-services.json
+          grep -qx 'shopKey=' gradle.properties || exit 0
           ./gradlew --no-daemon :app:assembleRelease -PshopKey=goog_thiskeybelongstonobody -x uploadCrashlyticsMappingFileRelease
           mkdir with-services
           cp app/build/outputs/apk/release/app-release.apk with-services/
@@ -93,7 +92,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Started by hand, it also crashes the app once, to see the report arrive in Firebase.
       - name: Try it in an emulator
+        env:
+          CRASH: ${{ github.event_name == 'workflow_dispatch' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
