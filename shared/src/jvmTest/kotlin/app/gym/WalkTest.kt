@@ -22,12 +22,15 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import app.gym.data.Catalog
+import app.gym.data.Cloud
+import app.gym.data.GoogleToken
 import app.gym.data.PLANS
 import app.gym.data.Store
 import app.gym.model.Exercise
 import app.gym.model.Session
 import app.gym.model.plannedSets
 import app.gym.model.workoutKey
+import app.gym.ui.Account
 import app.gym.ui.App
 import app.gym.ui.AppModel
 import app.gym.ui.Nav
@@ -37,6 +40,12 @@ import app.gym.ui.Screen
 import app.gym.ui.Tab
 import app.gym.ui.Ui
 import app.gym.ui.Why
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -58,6 +67,9 @@ private object NoPhone : Phone {
 
     @Composable
     override fun StayAwake() = Unit
+
+    @Composable
+    override fun google(): (suspend () -> GoogleToken?)? = null
     override suspend fun downloadedBytes() = 12_300_000L
     override suspend fun clearDownloads() = Unit
     override val licenses = listOf("3D exercises" to "MIT License")
@@ -69,10 +81,24 @@ class WalkTest {
     private val out = File(System.getProperty("screens")).apply { mkdirs() }
     private val catalog = runBlocking { Catalog.load() }
 
+    /** Knows one code and keeps nothing. BackupTest talks to a real server. */
+    private val fakeServer = MockEngine { request ->
+        val path = request.url.encodedPath
+        val body = request.body.toByteArray().decodeToString()
+        when {
+            path.endsWith("/verify") && "123456" !in body -> respond("""{"code":403,"error_code":"otp_expired"}""", HttpStatusCode.Forbidden)
+            path.endsWith("/verify") -> respond("""{"access_token":"a","refresh_token":"r","expires_in":3600,"user":{"id":"1","email":"sam@example.com"}}""")
+            path.endsWith("/backup") && request.method == HttpMethod.Get -> respond("[]")
+            else -> respond("{}")
+        }
+    }
+
     private fun walk(fontScale: Float = 1f, before: (Store) -> Unit = {}, steps: SkikoComposeUiTest.(Ui) -> Unit) {
         val store = Store(":memory:")
         before(store)
-        val ui = Ui(AppModel(store, store.load(), catalog, Dispatchers.Unconfined), Nav(), NoPhone)
+        val model = AppModel(store, store.load(), catalog, Dispatchers.Unconfined)
+        val account = Account(model, store, Cloud(HttpClient(fakeServer)), Dispatchers.Unconfined, Dispatchers.Unconfined, pause = Long.MAX_VALUE)
+        val ui = Ui(model, account, Nav(), NoPhone)
         // The size of the 720 x 1650 phone the 3D was tried on
         runSkikoComposeUiTest(Size(720f, 1650f), Density(2f, fontScale)) {
             setContent { App(ui) }
@@ -115,6 +141,23 @@ class WalkTest {
         shot("07-finish")
         tap("Finish")
         shot("08-done")
+        onNodeWithText("Back up my workouts").performScrollTo().performClick()
+        shot("60-sign-in")
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("sam@example.com")
+        tap("Send me a code")
+        waitForIdle()
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("654321")
+        tap("Sign in")
+        waitForIdle()
+        shot("61-wrong-code")
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("123456")
+        tap("Sign in")
+        waitUntil { ui.nav.stack.last() is Screen.SessionDetail }
+        assertEquals("sam@example.com", ui.account.login?.email)
+        ui.nav.open(Screen.SettingsPage)
+        shot("62-account")
+        ui.nav.back()
+        waitForIdle()
         tap("Done")
         shot("09-home")
         assertEquals(1, ui.model.finished.size)
@@ -132,6 +175,8 @@ class WalkTest {
         shot("51-body-workout")
         ui.nav.home(Tab.PLANS)
         shot("52-body-plans")
+        ui.nav.open(Screen.PlanDetail("strength-body-pro"))
+        shot("54-body-programme")
         ui.nav.home(Tab.EXERCISES)
         waitForIdle()
         shot("53-body-library")

@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -49,7 +50,7 @@ class AppModel(
     private val store: Store,
     saved: Saved,
     val catalog: Catalog,
-    writer: CoroutineDispatcher,
+    private val writer: CoroutineDispatcher,
     first: Settings = Settings(),
     private val clock: Clock = Clock.System,
 ) {
@@ -76,8 +77,30 @@ class AppModel(
     val running: Session? get() = sessions.lastOrNull { it.finished == null }
     val history: List<Session> get() = visibleHistory(finished, now, premium || settings.wasPremium).sortedByDescending { it.started }
 
+    /** Called after every change of what is saved. */
+    var onChange: () -> Unit = {}
+    private var changes = 0
+
     private fun write(what: Store.() -> Unit) {
+        changes++
         scope.launch { store.what() }
+        onChange()
+    }
+
+    /** Shows what the backup wrote into the [store]. */
+    suspend fun reload() {
+        // Loads again if the user changed something meanwhile, because that isn't in what was loaded.
+        var saved: Saved
+        do {
+            val before = changes
+            saved = withContext(writer) { store.load() }
+        } while (before != changes)
+        settings = saved.settings ?: settings
+        edits = saved.edits
+        customs.clear()
+        customs += saved.customs
+        sessions.clear()
+        sessions += saved.sessions
     }
 
     fun change(what: Settings.() -> Settings) {

@@ -385,6 +385,12 @@ private val DENSER = listOf(
     Week("Find your pace"), Week("Two more reps", reps = 2), Week("One more set", sets = 1), Week("Longest week", sets = 1, reps = 2),
 )
 
+/** For body weight, where fewer reps can't be traded for more weight. */
+private val STRONGER = listOf(
+    Week("Settle in"), Week("Settle in"), Week("Two more reps", reps = 2), Week("Two more reps", reps = 2),
+    Week("Hardest week", sets = 1, reps = 2), Week("Lighter week", sets = -1),
+)
+
 /** Programmes that change from week to week, for subscribers. */
 private val PREMIUM = listOf(
     plan(
@@ -534,6 +540,78 @@ private val PREMIUM = listOf(
             dumbbell-deadlift 5x5 120
         """),
         weeks = HEAVIER,
+    ),
+    plan(
+        "muscle-body-pro", "Six-week body weight size", MUSCLE, BODY, INTERMEDIATE,
+        "Three days a week without weights. Sets climb for five weeks, then a lighter week lets you recover.",
+        day("Push", """
+            wide-push-up 3x10 75
+            pike-push-up 3x8 90
+            close-grip-incline-push-up 3x12 60
+            push-up-plus 3x12 45
+            v-up 3x10 45
+        """),
+        day("Legs", """
+            bodyweight-deficit-reverse-lunge 3x10 75
+            single-leg-step-down 3x10 60
+            single-leg-hip-thrust 3x12 60
+            bodyweight-alternating-lateral-lunge 3x12 60
+            single-leg-standing-calf-raise 3x15 45
+        """),
+        day("Back and core", """
+            supermans 3x12 60
+            quadruped-bent-knee-hip-extension 3x12 45
+            lying-straight-leg-raise 3x10 60
+            bodyweight-russian-twist 3x16 45
+            rkc-plank 3x20s 45
+        """),
+        weeks = BUILD_UP,
+    ),
+    plan(
+        "weight-body-pro", "Four-week body weight burner", WEIGHT, BODY, INTERMEDIATE,
+        "Three circuits a week without weights. The work grows every week while the rests stay short.",
+        day("Legs and lungs", """
+            step-up-with-knee-drive 3x12 40
+            skater-bound 3x16 40
+            bodyweight-alternating-lateral-lunge 3x12 40
+            high-knees-running 3x30s 30
+        """),
+        day("Upper body and core", """
+            push-up 3x10 40
+            bear-crawl 3x30s 30
+            squat-thrusts 3x10 40
+            reverse-crunch 3x15 30
+        """),
+        day("Everything", """
+            burpee 3x8 45
+            walking-lunge 3x16 40
+            wall-sit 3x30s 30
+            mountain-climber 3x30s 30
+        """),
+        weeks = DENSER,
+    ),
+    plan(
+        "strength-body-pro", "Six-week body weight strength", STRENGTH, BODY, INTERMEDIATE,
+        "Three days a week of hard one-sided exercises without weights. Reps climb first, then sets.",
+        day("Workout A", """
+            pistol-squat 4x4 120
+            archer-push-up 4x5 120
+            single-leg-hip-thrust 4x8 90
+            hollow-body-hold 3x30s 60
+        """),
+        day("Workout B", """
+            split-squat-isometric-hold 4x20s 90
+            pike-push-up 5x6 120
+            single-legged-romanian-deadlifts 4x8 90
+            elbow-side-plank 3x30s 60
+        """),
+        day("Workout C", """
+            bulgarian-split-squat 5x6 120
+            decline-push-up 5x8 120
+            supermans 4x10 60
+            rkc-plank 3x20s 60
+        """),
+        weeks = STRONGER,
     ),
 )
 

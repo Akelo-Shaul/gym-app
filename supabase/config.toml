@@ -1,0 +1,32 @@
+# The local copy of the server, for the tests. The real project has the same settings, made by hand in the dashboard.
+project_id = "gym-app"
+
+[api]
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+
+[auth.rate_limit]
+email_sent = 1000
+token_verifications = 1000
+sign_in_sign_ups = 1000
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
+
+# A new address gets the first one, a known address the second.
+[auth.email.template.confirmation]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.magic_link]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/code.html"

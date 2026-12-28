@@ -30,7 +30,7 @@ class ContentTest {
             suggest(PLANS, goal, level, place)
         }
         assertEquals(18, PLANS.count { !it.premium })
-        for (goal in Goal.entries) assertEquals(2, PLANS.count { it.premium && it.goal == goal })
+        for (goal in Goal.entries) for (place in Place.entries) assertEquals(1, PLANS.count { it.premium && it.goal == goal && it.place == place })
         assertEquals(PLANS.size, PLANS.map { it.id }.distinct().size)
     }
 

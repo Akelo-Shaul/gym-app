@@ -26,8 +26,16 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # The same server software as the real project, with the same tables, for BackupTest.
+      - name: Start Supabase
+        run: |
+          npx --yes supabase@3.8.0 start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          npx --yes supabase@3.8.0 status -o env --override-name api.url=SUPABASE_URL --override-name auth.publishable_key=SUPABASE_KEY \
+            | tr -d '"' | grep -E '^(SUPABASE_URL|SUPABASE_KEY|MAILPIT_URL)=' | tee -a "$GITHUB_ENV"
       - name: Test
-        run: ./gradlew --no-daemon :shared:jvmTest
+        run: |
+          test -n "$SUPABASE_URL" && test -n "$SUPABASE_KEY" && test -n "$MAILPIT_URL"
+          ./gradlew --no-daemon :shared:jvmTest
       - name: Keep the pictures of the screens
         if: always()
         run: |

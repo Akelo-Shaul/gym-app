@@ -39,8 +39,14 @@ fun Onboarding() {
     var level by remember { mutableStateOf<Level?>(null) }
     var place by remember { mutableStateOf<Place?>(null) }
     val back = { step -= 1 }
+    var signingIn by remember { mutableStateOf(false) }
+    if (signingIn) {
+        // With a plan in the backup, the app leaves the onboarding by itself. Without one, the questions come next.
+        SignInScreen({ signingIn = false }) { signingIn = false; step = 1 }
+        return
+    }
     when (step) {
-        0 -> Welcome { step = 1 }
+        0 -> Welcome({ signingIn = true }) { step = 1 }
         1 -> Question(1, "What do you want most?", back, Goal.entries, goal, { it.label }, { it.about }) { goal = it; step = 2 }
         2 -> Question(2, "How much have you trained?", back, Level.entries, level, { it.label }, { it.about }) { level = it; step = 3 }
         3 -> Question(3, "Where will you train?", back, Place.entries, place, { it.label }, { it.about }) { place = it; step = 4 }
@@ -79,7 +85,7 @@ fun Onboarding() {
 }
 
 @Composable
-private fun Welcome(onStart: () -> Unit) {
+private fun Welcome(onSignIn: () -> Unit, onStart: () -> Unit) {
     val ui = LocalUi.current
     val squat = ui.model.catalog["bodyweight-squat"]
     var mistake by remember { mutableStateOf(false) }
@@ -101,6 +107,7 @@ private fun Welcome(onStart: () -> Unit) {
             Body("Every exercise in 3D, with its common mistakes. Pick a plan and log your sets as you go.")
             Spacer(Modifier.height(4.dp))
             BigButton("Get my plan", onClick = onStart)
+            if (ui.account.login == null) QuietButton("I have an account", onClick = onSignIn)
         }
     }
 }

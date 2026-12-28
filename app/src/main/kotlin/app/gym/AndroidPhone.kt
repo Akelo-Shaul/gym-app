@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import app.gym.data.GoogleToken
 import app.gym.model.Exercise
 import app.gym.ui.Phone
 import app.talktofit.exerciseplayer.ExerciseLibrary
@@ -47,6 +49,12 @@ class AndroidPhone(private val context: Context) : Phone {
             view.keepScreenOn = true
             onDispose { view.keepScreenOn = false }
         }
+    }
+
+    @Composable
+    override fun google(): (suspend () -> GoogleToken?)? {
+        val activity = LocalContext.current
+        return if (GOOGLE_CLIENT.isEmpty()) null else ({ askGoogle(activity) })
     }
 
     override suspend fun downloadedBytes() = withContext(Dispatchers.IO) { files.downloadedBytes() }

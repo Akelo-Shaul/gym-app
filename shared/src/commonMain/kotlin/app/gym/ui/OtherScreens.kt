@@ -43,7 +43,7 @@ fun PaywallScreen(why: Why) {
         Title(why.title, size = 38)
         if (why == Why.MORE) Body("$FREE_NOTE $SWAP_NOTE")
         for (benefit in listOf(
-            "Every exercise in every workout, and any you add", "6 programmes that change every week, for dumbbells or the gym", "Workouts you build yourself", "Charts for every exercise and your full history",
+            "Every exercise in every workout, and any you add", "9 programmes that change every week, for home or the gym", "Workouts you build yourself", "Charts for every exercise and your full history",
         )) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Check, null, tint = Good)
             Body(benefit, color = Ink)
@@ -72,11 +72,34 @@ fun SettingsScreen() {
     var downloaded by remember { mutableLongStateOf(0L) }
     var deleting by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { downloaded = ui.phone.downloadedBytes() }
-    if (deleting) SureDialog("Delete everything?", "Your plan, your workouts and all your logs are removed from this phone. This can't be undone.", "Delete everything", { deleting = false }) {
+    val account = ui.account
+    val login = account.login
+    var leaving by remember { mutableStateOf(false) }
+    var notSafe by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val signOut = { anyway: Boolean -> scope.launch { if (account.signOut(anyway)) nav.home() else notSafe = true }; Unit }
+    if (deleting && login == null) SureDialog("Delete everything?", "Your plan, your workouts and all your logs are removed from this phone. This can't be undone.", "Delete everything", { deleting = false }) {
         model.deleteEverything()
         nav.home()
     }
+    if (deleting && login != null) SureDialog("Delete your account?", "Your account, its backup, and your plan and logs on this phone are deleted. This can't be undone.", "Delete everything", { deleting = false }) {
+        scope.launch { problem = account.delete(); if (problem == null) nav.home() }
+    }
+    if (leaving) SureDialog("Sign out?", "Your plan and logs stay in your account and are removed from this phone. Sign in again to get them back.", "Sign out", { leaving = false }, Ink) { signOut(false) }
+    if (notSafe) SureDialog("Not everything is backed up", "There is no connection, or a workout is still in progress. If you sign out now, what isn't backed up is lost.", "Sign out anyway", { notSafe = false }) { signOut(true) }
     ScrollPage("Settings", nav::back) {
+        Card {
+            Heading("Account")
+            if (login == null) {
+                Body("Your plan and logs are only on this phone.")
+                QuietButton("Sign in to back them up") { nav.open(Screen.SignIn) }
+            } else {
+                Body(login.email, color = Ink)
+                Body(account.state.text, size = 15)
+                if (account.state == Account.State.EXPIRED) BigButton("Sign in again") { nav.open(Screen.SignIn) }
+                QuietButton("Sign out") { leaving = true }
+            }
+        }
         Card {
             Heading("Units")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +136,8 @@ fun SettingsScreen() {
             Body("The plans and form tips give general training advice, not medical advice. A trainer has not checked them yet. Stop if something hurts.", size = 15)
             QuietButton("Licenses") { nav.open(Screen.Licenses) }
         }
-        QuietButton("Delete all my data", color = Coral) { deleting = true }
+        problem?.let { Body(it, color = Coral) }
+        QuietButton(if (login == null) "Delete all my data" else "Delete my account and data", color = Coral) { deleting = true }
     }
 }
 
