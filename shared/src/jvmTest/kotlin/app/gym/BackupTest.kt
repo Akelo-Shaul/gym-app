@@ -13,11 +13,15 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import java.util.UUID
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,10 +42,16 @@ class BackupTest {
     private val address = "${UUID.randomUUID()}@example.com"
     private val basics = PLANS.first { it.id == "strength-gym-1" }
 
-    private inner class Handset(address: String = url) {
-        val store = Store(":memory:")
-        val model = AppModel(store, store.load(), catalog, Dispatchers.Unconfined)
-        val account = Account(model, store, Cloud(http, address, key), Dispatchers.Unconfined, Dispatchers.Unconfined, pause = Long.MAX_VALUE)
+    // Like on a phone: one thread for the screens, and another one that writes in order.
+    private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+    private inner class Handset(server: String = url) {
+        private val writer = Dispatchers.IO.limitedParallelism(1)
+        private val store = Store(":memory:")
+        val model = AppModel(store, store.load(), catalog, writer)
+        val account = Account(model, store, Cloud(http, server, key), writer, main, pause = Long.MAX_VALUE)
+
+        suspend fun <T> stored(read: Store.() -> T) = withContext(writer) { store.read() }
 
         suspend fun signIn(email: String = address) {
             // The server sends one code a second to an address.
@@ -73,8 +83,11 @@ class BackupTest {
     @Before
     fun needsServer() = assumeTrue(url.isNotEmpty())
 
+    @After
+    fun stop() = main.close()
+
     @Test
-    fun aNewPhoneGetsEverythingBack() = runBlocking {
+    fun aNewPhoneGetsEverythingBack() = runBlocking(main) {
         val old = Handset()
         old.model.change { copy(planId = basics.id, goal = Goal.STRENGTH, pounds = true) }
         old.model.add(old.model.workout(basics, 0), "push-up", place = 1)
@@ -93,12 +106,12 @@ class BackupTest {
         assertEquals(old.model.finished, new.model.finished)
         assertEquals(62.5, new.model.finished.single().sets.first().kg)
         // What was loaded is also on the disk.
-        assertEquals(new.model.finished, new.store.load().sessions)
-        assertTrue(new.store.unsent(100).isEmpty())
+        assertEquals(new.model.finished, new.stored { load().sessions })
+        assertTrue(new.stored { unsent(100) }.isEmpty())
     }
 
     @Test
-    fun twoPhonesMergeTheirChanges() = runBlocking {
+    fun twoPhonesMergeTheirChanges() = runBlocking(main) {
         val a = Handset()
         a.model.change { copy(planId = basics.id) }
         a.train(50.0)
@@ -130,7 +143,7 @@ class BackupTest {
     }
 
     @Test
-    fun aWorkoutInProgressStaysOnThePhone() = runBlocking {
+    fun aWorkoutInProgressStaysOnThePhone() = runBlocking(main) {
         val a = Handset()
         a.model.change { copy(planId = basics.id) }
         a.model.start(a.model.workout(basics, 0))
@@ -146,7 +159,7 @@ class BackupTest {
     }
 
     @Test
-    fun signingOutEmptiesThePhoneAndOthersSeeNothing() = runBlocking {
+    fun signingOutEmptiesThePhoneAndOthersSeeNothing() = runBlocking(main) {
         val a = Handset()
         a.model.change { copy(planId = basics.id) }
         a.train()
@@ -154,7 +167,7 @@ class BackupTest {
         a.train()
         assertTrue(a.account.signOut())
         assertNull(a.account.login)
-        assertNull(a.store.login())
+        assertNull(a.stored { login() })
         assertTrue(a.model.finished.isEmpty() && a.model.plan == null)
 
         a.signIn("other-$address")
@@ -165,7 +178,7 @@ class BackupTest {
     }
 
     @Test
-    fun aDeletedAccountIsGone() = runBlocking {
+    fun aDeletedAccountIsGone() = runBlocking(main) {
         val a = Handset()
         a.model.change { copy(planId = basics.id) }
         a.train()
@@ -186,7 +199,7 @@ class BackupTest {
     }
 
     @Test
-    fun wrongCodesAndNoConnectionAreExplained() = runBlocking {
+    fun wrongCodesAndNoConnectionAreExplained() = runBlocking(main) {
         val a = Handset()
         assertNull(a.account.sendCode(address))
         assertTrue("wrong or too old" in a.account.signIn(address, "000000")!!)
