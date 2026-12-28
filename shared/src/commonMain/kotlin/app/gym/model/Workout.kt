@@ -19,6 +19,7 @@ data class Settings(
 data class Custom(val id: String, val name: String, val items: List<Item>)
 
 /** One set. [place] is the position of its exercise in the workout, because the same exercise can come twice. */
+@Serializable
 data class SetLog(
     val id: String,
     val exercise: String,

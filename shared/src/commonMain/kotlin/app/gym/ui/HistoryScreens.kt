@@ -61,6 +61,7 @@ private fun date(time: Long): String {
 
 @Composable
 fun HistoryScreen() {
+    val account = LocalUi.current.account
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
     val history = model.history
     var byExercise by rememberSaveable { mutableStateOf(false) }
@@ -93,7 +94,10 @@ fun HistoryScreen() {
                 Body("A free account shows the last $FREE_HISTORY_DAYS days.", size = 15)
                 QuietButton("See everything with Premium") { nav.open(Screen.Paywall(Why.HISTORY)) }
             }
-            Body("Your workouts are stored only on this phone for now. If you lose it or remove the app, they are gone.", size = 14)
+            if (account.login == null) {
+                Body("Your workouts are only on this phone. If you lose it or remove the app, they are gone.", size = 14)
+                QuietButton("Back up my workouts") { nav.open(Screen.SignIn) }
+            }
         }
     }
 }
@@ -111,6 +115,7 @@ private fun facts(session: Session): String {
 @Composable
 fun SessionScreen(id: String, justDone: Boolean) {
     val (model, nav) = LocalUi.current.let { it.model to it.nav }
+    val account = LocalUi.current.account
     val session = model.session(id) ?: return
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -125,6 +130,11 @@ fun SessionScreen(id: String, justDone: Boolean) {
             if (volume > 0) Card {
                 Body("You lifted in total")
                 Title("${model.units.showWeight(volume)} ${model.units.weight}", size = 44)
+            }
+            if (account.login == null && model.finished.size == 1) Card(color = GoodTint) {
+                Heading("Keep this workout safe")
+                Body("It is only on this phone so far. Sign in to back it up.", color = Ink)
+                QuietButton("Back up my workouts") { nav.open(Screen.SignIn) }
             }
         }
         for (sets in session.groups) if (editing) SetsCard(session, sets) else Card {

@@ -27,12 +27,15 @@ kotlin {
             implementation(libs.coroutines)
             implementation(libs.datetime)
             implementation(libs.serialization)
+            api(libs.ktor.core)
             implementation(libs.sqlite.bundled)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.cmp.desktop)
             implementation(libs.cmp.ui.test)
+            implementation(libs.ktor.mock)
+            implementation(libs.ktor.okhttp)
         }
     }
 }

@@ -3,6 +3,8 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 compose = "2026.02.00"
 compose-multiplatform = "1.13.0"
+ktor = "3.6.3"
+credentials = "1.6.0"
 sqlite = "2.6.2"
 
 [libraries]
@@ -17,7 +19,13 @@ cmp-resources = { module = "org.jetbrains.compose.components:components-resource
 cmp-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-multiplatform" }
 cmp-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version = "1.11.0" }
+credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.9.1" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version = "1.2.1" }
+ktor-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 

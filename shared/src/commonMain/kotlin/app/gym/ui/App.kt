@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.gym.data.GoogleToken
 import app.gym.model.Exercise
 
 /** What the shared screens need from the phone. The iPhone app will bring its own. */
@@ -39,6 +40,10 @@ interface Phone {
     /** Keeps the screen on while this is shown. */
     @Composable
     fun StayAwake()
+
+    /** Asks the user for their Google account. The answer is null if they changed their mind. Null instead of a function if this phone can't ask. */
+    @Composable
+    fun google(): (suspend () -> GoogleToken?)?
 
     suspend fun downloadedBytes(): Long
     suspend fun clearDownloads()
@@ -63,6 +68,7 @@ sealed interface Screen {
     data class ExerciseProgress(val exercise: String) : Screen
     data class Paywall(val why: Why) : Screen
     data object SettingsPage : Screen
+    data object SignIn : Screen
     data object Licenses : Screen
 }
 
@@ -95,7 +101,7 @@ class Nav {
     fun systemBack() = if (stack.isNotEmpty()) back() else tab = Tab.TRAIN
 }
 
-class Ui(val model: AppModel, val nav: Nav, val phone: Phone)
+class Ui(val model: AppModel, val account: Account, val nav: Nav, val phone: Phone)
 
 val LocalUi = staticCompositionLocalOf<Ui> { error("No Ui") }
 
@@ -154,5 +160,6 @@ private fun Show(screen: Screen) = when (screen) {
     is Screen.ExerciseProgress -> ProgressScreen(screen.exercise)
     is Screen.Paywall -> PaywallScreen(screen.why)
     Screen.SettingsPage -> SettingsScreen()
+    Screen.SignIn -> LocalUi.current.nav.let { SignInScreen(it::back, it::back) }
     Screen.Licenses -> LicensesScreen()
 }
