@@ -124,7 +124,8 @@ class Account(
             if (model.running != null || state != State.RESTING || withContext(writer) { store.unsent(1) }.isNotEmpty()) return@mine false
         }
         oneAtATime.withLock {
-            login?.let { runCatching { cloud.signOut(it) } }
+            // Without a connection the session on the server just runs out.
+            attempt { login?.let { cloud.signOut(it) } }
             forget()
         }
         true

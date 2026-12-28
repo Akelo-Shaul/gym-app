@@ -45,4 +45,5 @@ compose.resources { packageOfResClass = "app.gym.resources" }
 tasks.withType<Test>().configureEach {
     // Where the walk through the app leaves its pictures.
     systemProperty("screens", layout.buildDirectory.dir("screens").get().asFile.path)
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
