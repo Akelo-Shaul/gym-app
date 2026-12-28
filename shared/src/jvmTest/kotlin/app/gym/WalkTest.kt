@@ -132,6 +132,8 @@ class WalkTest {
         shot("51-body-workout")
         ui.nav.home(Tab.PLANS)
         shot("52-body-plans")
+        ui.nav.open(Screen.PlanDetail("strength-body-pro"))
+        shot("54-body-programme")
         ui.nav.home(Tab.EXERCISES)
         waitForIdle()
         shot("53-body-library")
