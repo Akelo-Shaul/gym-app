@@ -3,10 +3,12 @@
 
 It shows that the app installs, draws and remembers. The speed in an emulator says nothing about a phone.
 """
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 APP = "app.gym.preview"
@@ -133,4 +135,20 @@ picture("7-sign-in")
 print(answer[0])
 if answer[0].startswith("No connection"):
     fail("The app can't reach the server")
+
+# Google sign-in needs a Google account, which an emulator doesn't have. So this only shows that the server allows it
+# and that Google's window or an explanation comes up.
+cloud = (Path(__file__).parent.parent / "shared/src/commonMain/kotlin/app/gym/data/Cloud.kt").read_text()
+url, key = (re.search(f'const val {name} = "(.+?)"', cloud)[1] for name in ("URL", "KEY"))
+with urllib.request.urlopen(urllib.request.Request(f"{url}/auth/v1/settings", headers={"apikey": key})) as answer:
+    providers = json.load(answer)["external"]
+print("Turned on:", [name for name, on in providers.items() if on is True])
+if not providers["google"]:
+    fail("Google is not turned on in Supabase")
+tap("Continue with Google")
+time.sleep(12)
+picture("8-google")
+print("After Google:", list(places()))
+if not adb("shell", f"pidof {APP} || true").strip():
+    fail("The app closed itself")
 print("Everything worked")

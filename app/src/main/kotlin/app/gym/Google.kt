@@ -13,9 +13,9 @@ import java.util.UUID
 
 /**
  * The id of the "Web application" client in Google Cloud, which ends in .apps.googleusercontent.com. It is not a secret.
- * While it is empty, the app offers only the email code. Google Cloud also needs an "Android" client with this app's id and signing key.
+ * Google Cloud also needs an "Android" client with this app's id and signing key, and a new one when either changes.
  */
-const val GOOGLE_CLIENT = ""
+const val GOOGLE_CLIENT = "1045530722386-q4o3n8lmcji68ajn73an36m40b1gk5l0.apps.googleusercontent.com"
 
 /** Null if the user closed the window of Google. [activity] has to be one, because the window opens on top of it. */
 suspend fun askGoogle(activity: Context): GoogleToken? {

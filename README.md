@@ -33,7 +33,8 @@ installation. Every push replaces it with a new build.
   `OtherScreens.kt` have to come from Google Play.
 - **Email codes:** Supabase only sends them to everyone, and with our text, once an email service is set under Authentication, Emails,
   SMTP Settings. Then `supabase/templates/code.html` belongs in the templates "Confirm sign up" and "Magic link or OTP".
-- **Google sign-in:** `GOOGLE_CLIENT` in `Google.kt` is empty, which hides the button.
+- **Google sign-in:** the final app id and signing key need their own "Android" client in Google Cloud, and Google has to publish the
+  consent screen, or only test users can sign in.
 - **Privacy:** a privacy policy has to say what the backup holds and how to delete it.
 - **3D files:** exercises that are not built in come from the library's GitHub page. `ExerciseFiles.kt` has the address to change.
 - **Identity:** the name, the app id `app.gym.preview` and the signing key are placeholders.
