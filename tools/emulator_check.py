@@ -4,6 +4,7 @@
 It shows that the app installs, draws and remembers. The speed in an emulator says nothing about a phone.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -153,21 +154,59 @@ print(adb("shell", "logcat -d -v brief | grep -iE 'Google  *\\(|credential|ident
 if not adb("shell", f"pidof {APP} || true").strip():
     fail("The app closed itself")
 
-# The same app with Firebase and RevenueCat in it, but with keys that belong to nobody. It has to start and to explain itself.
+
+def scroll_to(start_of_text):
+    for _ in range(8):
+        if found := [t for t in places() if t.startswith(start_of_text)]:
+            return found[0]
+        adb("shell", "input", "swipe", "500", "1700", "500", "900", "400")
+        time.sleep(1)
+    fail(f'"{start_of_text}" is not on the screen')
+
+
+def logged(pattern, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if found := re.findall(pattern, adb("logcat", "-d", "-v", "brief")):
+            return found
+        time.sleep(3)
+    return []
+
+
+# Reports and counts: silent until the user agrees, then they reach Firebase. The debug setting keeps these counts out of the real ones.
+adb("shell", "am", "force-stop", APP)
+adb("shell", "setprop", "debug.firebase.analytics.app", APP)
+for tag in ("FA", "FA-SVC", "FirebaseCrashlytics"):
+    adb("shell", "setprop", f"log.tag.{tag}", "VERBOSE")
+adb("logcat", "-c")
+start()
+agree = scroll_to("Yes, that")
+picture("9-reports")
+SENT = r"Successful upload.*"
+if logged(SENT, 20):
+    fail("Something was sent before the user agreed")
+tap(agree)
+tap("Plans")
+tap(scroll_to("Build a workout with Premium"))
+wait("Not now")
+if not logged(r".*saw_prices.*", 60):
+    fail("The step was not counted")
+print("Counts:", logged(SENT, 120) or fail("The counts did not reach Firebase"))
+if os.environ.get("CRASH") == "true":
+    adb("shell", "am", "crash", APP)
+    time.sleep(8)
+    adb("shell", "am", "force-stop", APP)
+    start()
+    print("Crash:", logged(r".*Crashlytics.*(?:upload|sent|enqueue).*", 60))
+    time.sleep(30)
+    print(adb("shell", "logcat -d -v brief | grep -E 'Crashlytics|TransportRuntime|CctTransport' | tail -60"))
+
+# The same app with RevenueCat in it, but with a key that belongs to nobody. It has to start and to explain itself.
 if len(sys.argv) > 3 and Path(sys.argv[3]).exists():
     adb("logcat", "-c")
     adb("install", "-r", sys.argv[3])
     adb("shell", "am", "force-stop", APP)
     start()
-    wait("Train")
-    for _ in range(4):
-        if "Yes, that's fine" in places() or "Yes, that&#39;s fine" in places():
-            break
-        adb("shell", "input", "swipe", "500", "1700", "500", "700", "400")
-        time.sleep(1)
-    picture("9-reports")
-    tap("No")
-    adb("shell", "input", "swipe", "500", "700", "500", "2000", "300")
     tap("Settings")
     for _ in range(6):
         if "See what Premium adds" in places():

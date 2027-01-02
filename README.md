@@ -31,12 +31,8 @@ installation. Every push replaces it with a new build.
 - **Review:** no trainer has checked the plans in `Plans.kt`, the cues in `Cues.kt` or the 3D movements yet.
 - **Subscription:** needs the public key of the app from RevenueCat in `gradle.properties`, an entitlement called `premium`, and an offering
   with a yearly and a monthly package. Until then Premium is a switch for testing. In Google Play, the grace period has to be 0 days.
-- **Crash reports and counts:** need `google-services.json` from Firebase in the folder `app`. They stay off until the user agrees.
-- **Email codes:** Supabase only sends them to everyone, and with our text, once an email service is set under Authentication, Emails,
-  SMTP Settings. Then `supabase/templates/code.html` belongs in the templates "Confirm sign up" and "Magic link or OTP".
-- **Google sign-in:** the final app id and signing key need their own "Android" client in Google Cloud, and Google has to publish the
-  consent screen, or only test users can sign in.
-- **Privacy:** a privacy policy has to say what the backup, the reports and the subscription service hold, and how to delete it.
+- **Crash reports and counts:** `app/google-services.json` belongs to the app id `app.gym.preview`, so the final app id needs its own. The key
+  in it is [meant to be public](https://firebase.google.com/docs/projects/api-keys). Nothing is sent until the user agrees.
 - **3D files:** exercises that are not built in come from the library's GitHub page. The workflow "Upload the 3D exercises" copies them to
   Cloudflare R2, with the secrets `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Then `ExerciseFiles.kt` needs
   the new address. The public r2.dev address is limited, so the launch needs an own domain.
